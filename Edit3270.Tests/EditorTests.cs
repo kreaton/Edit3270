@@ -461,11 +461,47 @@ public class EditorTests
     }
 
     [Fact]
+    public void StartsOnTheSamplesUnlessAFolderOrFileIsNamed()
+    {
+        var parent = Directory.CreateTempSubdirectory("e3270").FullName;
+        var h = new Host(Path.GetTempPath()) { SamplesParent = parent };
+        h.Start([], false);
+        Assert.Same(h.Files, h.Active);
+        Assert.Equal(["SALESRPT.bal", "SALESRPT.c", "SALESRPT.cbl", "SALESRPT.jcl", "SALESRPT.rexx", "SalesReport.java"],
+            Directory.GetFiles(h.Files.DirectoryPath).Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal));
+        Assert.Contains("SALESRPT.bal", string.Join("\n", Enumerable.Range(0, h.Screen.Rows).Select(h.Screen.RowText)));
+
+        var other = Directory.CreateTempSubdirectory("e3270").FullName;
+        h = new Host(Path.GetTempPath()) { SamplesParent = other };
+        h.Start([parent], false);
+        Assert.Equal(parent, h.Files.DirectoryPath);
+        Assert.Empty(Directory.GetFileSystemEntries(other));
+
+        h.Start([Path.Combine(parent, "Edit3270 samples", "SALESRPT.c")], false);
+        Assert.IsType<EditorSession>(h.Active);
+        Assert.Empty(Directory.GetFileSystemEntries(other));
+    }
+
+    [Fact]
+    public void AssemblerIsColoredByColumnOfTheStatement()
+    {
+        var x = Highlighter.For("a.bal", "");
+        Assert.Equal("BAL", x.Name);
+        var s = "SAMEREG  MVC   LINE(L'SITEM),=C'A B'  IT'S MOVED";
+        var h = x.Paint(s, false);
+        Hue At(string part) => h[s.IndexOf(part, StringComparison.Ordinal)];
+        Assert.Equal(default, At("SAMEREG")); Assert.Equal(Hue.Red, At("MVC")); Assert.Equal(default, At("SITEM"));
+        Assert.Equal(Hue.White, At("B'")); Assert.Equal(Hue.Turquoise, At("IT'S")); Assert.Equal(Hue.Turquoise, At("MOVED"));
+        Assert.All(x.Paint("* COMMENT 'X'", false), c => Assert.Equal(Hue.Turquoise, c));
+    }
+
+    [Fact]
     public void SamplesFitTheirColumns()
     {
         var dir = Path.Combine(AppContext.BaseDirectory, "samples");
         Assert.All(File.ReadAllLines(Path.Combine(dir, "SALESRPT.cbl")), l => Assert.True(l.Length <= 72, l));
-        Assert.All(File.ReadAllLines(Path.Combine(dir, "SALESRPT.jcl")), l => Assert.True(l.Length <= 71, l));
+        foreach (var f in new[] { "SALESRPT.jcl", "SALESRPT.bal", "SALESRPT.rexx" })
+            Assert.All(File.ReadAllLines(Path.Combine(dir, f)), l => Assert.True(l.Length <= 71, l));
     }
 
     // ---- XEDIT ----

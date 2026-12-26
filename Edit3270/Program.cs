@@ -35,7 +35,7 @@ static class Program
                 case "--amber": Look = Look.Amber; break;
                 case "--model" when i + 1 < args.Length: Model = args[++i]; break;
                 case "--help" or "-h":
-                    Console.WriteLine("edit3270 [--xedit] [--view] [--green|--amber] [--model 2|3|4|5] [file ...]"); return 0;
+                    Console.WriteLine("edit3270 [--xedit] [--view] [--green|--amber] [--model 2|3|4|5] [file ... | folder]"); return 0;
                 default: Files.Add(args[i]); break;
             }
         }

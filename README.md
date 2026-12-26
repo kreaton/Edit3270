@@ -35,7 +35,7 @@ The [illustrated install guide](https://kreaton.github.io/WindowsApps/#install) 
 4. F3 saves and closes. `CANCEL` closes without saving.
 5. F1 lists every command and key.
 
-New to this kind of editor, or rusty? The **[HOWTO guide](HOWTO.md)** has recipes for common tasks. Type `SAMPLES` on the command line for a small COBOL program and a JCL job to practise on.
+New to this kind of editor, or rusty? The **[HOWTO guide](HOWTO.md)** has recipes for common tasks. The editor starts on a folder of samples to practise on: the same small report in COBOL, BAL, REXX, C and Java, and a JCL job.
 
 ## What it does
 
@@ -46,7 +46,7 @@ New to this kind of editor, or rusty? The **[HOWTO guide](HOWTO.md)** has recipe
 - **MASK** to start every new line with the same text
 - **TABS** to set where the Tab key stops, and `TABS ON X'09'` to line up tab characters while keeping them in the file
 - **SORT, BOUNDS, COLS, CUT and PASTE, CREATE, REPLACE and COPY**, with 200 steps of undo
-- **Colors** for COBOL, JCL, REXX, C#, SQL, Python, JSON, XML and others, or an all green or amber screen
+- **Colors** for COBOL, JCL, BAL, REXX, C, Java, C#, SQL, Python, JSON, XML and others, or an all green or amber screen
 - **Screen sizes** of the 3278 models 2 to 5, and any size up to 100 x 250
 - **Keeps your files as they were**: encoding (UTF-8, UTF-16, Latin-1), byte order mark and line endings
 
@@ -54,7 +54,7 @@ Not included: the HEX display, edit macros (REXX), a real split screen (F2 goes 
 
 ## Starting it from a command line
 
-    Edit3270.exe [options] [file ...]
+    Edit3270.exe [options] [file ... | folder]
 
 | Option | |
 |---|---|
@@ -63,7 +63,7 @@ Not included: the HEX display, edit macros (REXX), a real split screen (F2 goes 
 | `--green`, `--amber` | monochrome terminals |
 | `--model 2` | 24x80; also `3` (32x80), `4` (43x80) and `5` (27x132) |
 
-With no file name you get the entry panel and file list.
+With a folder you get a list of its files. With no name at all you get the samples, copied to `Edit3270 samples` in your Documents folder. Files you have changed there are never overwritten.
 
 ## Good to know
 
@@ -93,7 +93,7 @@ The app is built with Avalonia on .NET 10. Installs and updates use Velopack.
 | `Edit3270/TerminalView.cs` | Draws the 3270 screen and turns keys into terminal actions |
 | `Edit3270/Updater.cs` | Background download and install on exit |
 | `Edit3270.Tests` | xUnit tests that drive the editor through its screen, like a terminal user |
-| `samples/` | The COBOL and JCL samples, installed with the app |
+| `samples/` | The sample files, installed with the app |
 | `tools/make_icon.py` | Draws `Edit3270/Assets/app.ico` (Python with Pillow) |
 
 ### Build and run

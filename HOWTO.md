@@ -543,15 +543,24 @@ half-finished line commands. Between them they get you out of most trouble.
 
 ## 16. Practise on the samples
 
-Type `SAMPLES` on the command line. The editor copies two small files to
-`Edit3270 samples` in your Documents folder and lists them. They are yours to
-spoil: delete one and type `SAMPLES` again to get a fresh copy. Files you have
-changed are never overwritten.
+Start the editor without a file name and you are looking at the samples. Typing
+`SAMPLES` on the command line brings you back to them from anywhere. To start in
+another folder, name it: `Edit3270 C:\work`, or `Edit3270 .` for the current one.
 
-- **SALESRPT.cbl** is a COBOL program that prints sales with a total per region.
-- **SALESRPT.jcl** is the job that sorts the sales, then compiles and runs it.
+They are copies in `Edit3270 samples` in your Documents folder, and yours to
+spoil. Files you have changed are never overwritten, not even by an update.
+Delete one, and you get a fresh copy the next time.
 
-They are there to be edited. To run them you need a z/OS system.
+They all print the same report, sales with a total per region:
+
+| File | Language | To run it |
+|---|---|---|
+| `SALESRPT.cbl` | COBOL | z/OS, with the job below |
+| `SALESRPT.jcl` | JCL | Sorts the sales, then compiles and runs the COBOL program |
+| `SALESRPT.bal` | Assembler (BAL) | z/OS: assemble, link and add a `SALESOUT` DD |
+| `SALESRPT.rexx` | REXX | TSO/E, z/VM, ooRexx or Regina |
+| `SALESRPT.c` | C | Any C compiler |
+| `SalesReport.java` | Java | `java SalesReport.java`, version 16 or later |
 
 **In SALESRPT.cbl**
 
@@ -566,6 +575,16 @@ They are there to be edited. To run them you need a z/OS system.
 | Check the columns | `COLS`. Code belongs in columns 8 to 72 |
 
 Type `RESET` between the exercises.
+
+**In the others**
+
+| Try this | Type |
+|---|---|
+| Find a label in the BAL program, not its uses | `F PRINTAMT 1` |
+| See only the BAL comment lines | `X ALL`, then `F '*' 1 ALL` |
+| Add a line to the BAL sales table | `r` on a `DC` line, then type over the copy |
+| Rename a REXX variable everywhere | `C region_total reg_total ALL WORD` |
+| Indent a C or Java block by 4 | `))4` on its first and last line |
 
 **In SALESRPT.jcl**
 

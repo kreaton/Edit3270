@@ -26,9 +26,12 @@ public sealed class Host
 
     public Host(string? directory = null) { Files = new FileListPanel(this, directory ?? Environment.CurrentDirectory); Active = Files; }
 
-    public void Start(IEnumerable<string> files, bool view)
+    /// <summary>Opens the files, or lists the folder. With neither it lists the samples.</summary>
+    public void Start(IReadOnlyCollection<string> files, bool view)
     {
-        foreach (var f in files) Open(f, view);
+        foreach (var f in files)
+            if (Directory.Exists(f)) Files.Go(Path.GetFullPath(f)); else Open(f, view);
+        if (files.Count == 0) ShowSamples();
         _exitWhenEmpty = Ring.Count > 0;
         if (Ring.Count > 0) Active = Ring[0];
         Refresh();
