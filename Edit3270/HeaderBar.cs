@@ -26,7 +26,7 @@ public sealed class HeaderBar : Grid
     public const double BarHeight = 40;
 
     // Drawn here, because the icon fonts of Windows don't exist on Linux
-    const string InfoIcon = "M 7,0.5 A 6.5,6.5 0 1 1 6.99,0.5 Z M 7,6 V 10.5 M 7,3.4 V 4.6",
+    const string InfoIcon = "M 6.5,0.5 A 6,6 0 1 1 6.49,0.5 Z M 6.5,6 V 10 M 6.5,3 V 4",
         MinimizeIcon = "M 0,5.5 H 10", MaximizeIcon = "M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z",
         RestoreIcon = "M 0.5,2.5 H 7.5 V 9.5 H 0.5 Z M 2.5,2.5 V 0.5 H 9.5 V 7.5 H 7.5", CloseIcon = "M 0.5,0.5 L 9.5,9.5 M 9.5,0.5 L 0.5,9.5";
 
@@ -118,7 +118,7 @@ public sealed class HeaderBar : Grid
 
     static Button Tool(string icon, string tip, Action click)
     {
-        var b = new Button { Content = Icon(icon, 14), Padding = new(10, 7), Margin = new(0, 0, 6, 0), Theme = Flat(typeof(Button), 6, Hover, Pressed) };
+        var b = new Button { Content = Icon(icon, 13), Padding = new(10, 7), Margin = new(0, 0, 6, 0), Theme = Flat(typeof(Button), 6, Hover, Pressed) };
         Prepare(b, tip);
         b.Click += (_, _) => click();
         return b;
