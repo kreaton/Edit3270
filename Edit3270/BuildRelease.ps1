@@ -1,8 +1,9 @@
 # BuildRelease.ps1
-# Builds the next version, packs it with Velopack and publishes it as a GitHub release.
+# Builds the next version for Windows and Linux, packs both with Velopack and publishes them as one GitHub release.
+# Runs on Windows: vpk can build the Linux AppImage there too.
 # GitHub Actions runs this on every push to main (.github/workflows/release.yml).
 #   .\BuildRelease.ps1             build, pack and upload
-#   .\BuildRelease.ps1 -LocalOnly  build and pack into .\Releases only
+#   .\BuildRelease.ps1 -LocalOnly  build and pack into .\Releases and .\Releases\linux only
 #
 # Requires the vpk tool, matching the Velopack package version in the csproj:
 #   dotnet tool install -g vpk --version 1.3.39-g8d2844f
@@ -13,11 +14,12 @@ Set-Location -Path $PSScriptRoot
 $ErrorActionPreference = 'Stop'
 
 $AppName = "Edit3270"
-$ExeName = "Edit3270.exe"
 $RepoUrl = "https://github.com/kreaton/Edit3270"
 $FirstVersion = "1.0.0"
 $PublishDir = ".\publish"
 $ReleasesDir = ".\Releases"
+$LinuxPublishDir = ".\publish-linux"
+$LinuxReleasesDir = ".\Releases\linux"
 
 if (-not $LocalOnly) {
     # Fetch the latest published release so the version continues from it and vpk can build a delta
@@ -25,6 +27,8 @@ if (-not $LocalOnly) {
     if (-not $token) { throw "No GitHub token (set GH_TOKEN or run: gh auth login)" }
     vpk download github --repoUrl $RepoUrl --token $token -o $ReleasesDir
     if ($LASTEXITCODE -ne 0) { throw "vpk download failed" }
+    vpk download github --repoUrl $RepoUrl --token $token --channel linux -o $LinuxReleasesDir
+    if ($LASTEXITCODE -ne 0) { throw "vpk download failed (Linux)" }
 }
 
 # Find the highest version already packed. It is read from the full package's file name because
@@ -48,15 +52,26 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
 Write-Host "Packing $AppName version $newVersion with Velopack"
 # --framework makes Setup.exe install the .NET 10 Desktop Runtime if it is missing
-vpk pack -u $AppName --packTitle "Edit 3270" --packAuthors "Per Hejndorf" -v $newVersion -p $PublishDir -e $ExeName -o $ReleasesDir --icon .\Assets\app.ico --runtime win-x64 --framework net10.0-x64-desktop
+vpk pack -u $AppName --packTitle "Edit 3270" --packAuthors "Per Hejndorf" -v $newVersion -p $PublishDir -e "$AppName.exe" -o $ReleasesDir --icon .\Assets\app.ico --runtime win-x64 --framework net10.0-x64-desktop
 if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
+
+Write-Host "Publishing and packing $AppName version $newVersion (self-contained, linux-x64)"
+# An AppImage can't install the .NET runtime, so it brings its own
+if (Test-Path $LinuxPublishDir) { Remove-Item $LinuxPublishDir -Recurse -Force }
+dotnet publish -c Release -r linux-x64 --self-contained true -p:Version=$newVersion -o $LinuxPublishDir
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (Linux)" }
+vpk '[linux]' pack -u $AppName --packTitle "Edit 3270" --packAuthors "Per Hejndorf" -v $newVersion -p $LinuxPublishDir -e $AppName -o $LinuxReleasesDir --icon .\Assets\app-256.png --runtime linux-x64 --categories "Development;TextEditor"
+if ($LASTEXITCODE -ne 0) { throw "vpk pack failed (Linux)" }
 
 if (-not $LocalOnly) {
     Write-Host "Uploading $AppName version $newVersion to GitHub"
     # In CI, tag the commit that was built rather than whatever the branch points at by now
     $commitish = if ($env:GITHUB_SHA) { @("--targetCommitish", $env:GITHUB_SHA) } else { @() }
-    vpk upload github --repoUrl $RepoUrl --token $token -o $ReleasesDir --publish --tag "v$newVersion" --releaseName "Edit 3270 $newVersion" @commitish
+    # A draft until both are there, so nobody finds a release with only one of them
+    vpk upload github --repoUrl $RepoUrl --token $token -o $ReleasesDir --tag "v$newVersion" --releaseName "Edit 3270 $newVersion" @commitish
     if ($LASTEXITCODE -ne 0) { throw "vpk upload failed" }
+    vpk upload github --repoUrl $RepoUrl --token $token --channel linux -o $LinuxReleasesDir --merge --publish --tag "v$newVersion" --releaseName "Edit 3270 $newVersion" @commitish
+    if ($LASTEXITCODE -ne 0) { throw "vpk upload failed (Linux)" }
 }
 
 Write-Host "Built $AppName version $newVersion"

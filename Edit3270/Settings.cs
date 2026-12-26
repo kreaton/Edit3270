@@ -4,12 +4,12 @@ using Edit3270.Core;
 
 namespace Edit3270;
 
-/// <summary>Remembered between runs, in %APPDATA%\Edit3270\settings.json.</summary>
+/// <summary>Remembered between runs, in %APPDATA%\Edit3270\settings.json, or ~/.config/Edit3270/settings.json on Linux.</summary>
 public sealed class Settings
 {
     // Not %LOCALAPPDATA%\Edit3270: that is the install folder, which uninstalling removes.
     public static string DefaultPath { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Edit3270", "settings.json");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Edit3270", "settings.json");
 
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 

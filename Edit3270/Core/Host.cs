@@ -83,7 +83,7 @@ public sealed class Host
         Files.Go(to);
         Active = Files;
     }
-    public string SamplesParent { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+    public string SamplesParent { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify);      // Linux: may not exist yet
 
     public void Swap()
     {
