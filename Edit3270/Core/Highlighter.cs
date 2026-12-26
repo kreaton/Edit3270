@@ -5,7 +5,7 @@ public sealed class Highlighter
 {
     readonly HashSet<string> _words;
     readonly string[] _line;
-    readonly bool _block, _jcl, _cobol, _markup, _strings = true;
+    readonly bool _block, _jcl, _cobol, _bal, _markup, _strings = true;
     public string Name { get; }
 
     static HashSet<string> W(string s) => new(s.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
@@ -13,7 +13,7 @@ public sealed class Highlighter
     Highlighter(string name, string words, string[] line, bool block)
     {
         Name = name; _words = W(words); _line = line; _block = block;
-        _jcl = name == "JCL"; _cobol = name == "COBOL"; _markup = name == "MARKUP";
+        _jcl = name == "JCL"; _cobol = name == "COBOL"; _bal = name == "BAL"; _markup = name == "MARKUP";
         if (name == "TEXT") _strings = false;
     }
 
@@ -23,6 +23,7 @@ public sealed class Highlighter
     {
         var ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext is ".jcl" or ".prc" or ".proc" || (firstLine.StartsWith("//") && firstLine.Contains(" JOB "))) return new("JCL", "JOB EXEC DD PROC PEND SET IF THEN ELSE ENDIF INCLUDE JCLLIB OUTPUT PGM DSN DISP SYSOUT SPACE UNIT DCB", [], false);
+        if (ext is ".bal" or ".mlc" or ".hlasm") return new("BAL", "", [], false);
         if (ext is ".rexx" or ".rex" or ".exec" or ".xedit" || firstLine.Contains("REXX", StringComparison.OrdinalIgnoreCase)) return new("REXX", "address arg by call do drop else end exit expose forever if interpret iterate leave nop numeric options otherwise parse procedure pull push queue return say select signal then to trace until upper value var when while with", [], true);
         if (ext is ".cbl" or ".cob" or ".cpy") return new("COBOL", "IDENTIFICATION ENVIRONMENT DATA PROCEDURE DIVISION SECTION PROGRAM-ID AUTHOR WORKING-STORAGE LINKAGE FILE CONFIGURATION INPUT-OUTPUT FILE-CONTROL SELECT ASSIGN FD PIC PICTURE VALUE OCCURS REDEFINES COMP COMP-3 COPY MOVE TO FROM ADD SUBTRACT MULTIPLY DIVIDE COMPUTE IF ELSE END-IF EVALUATE WHEN END-EVALUATE PERFORM UNTIL VARYING END-PERFORM READ END-READ WRITE OPEN CLOSE INPUT OUTPUT DISPLAY ACCEPT CALL USING GO STOP RUN EXIT GOBACK NOT AND OR AT END", [], false);
         if (ext is ".cs" or ".c" or ".h" or ".cpp" or ".hpp" or ".java" or ".js" or ".ts" or ".tsx" or ".jsx" or ".go" or ".rs" or ".css") return new(ext[1..].ToUpperInvariant(), CWords, ext == ".css" ? [] : ["//"], true);
@@ -51,10 +52,41 @@ public sealed class Highlighter
         return h;
     }
 
+    /// <summary>Name, operation, operands and remarks, each separated by blanks.</summary>
+    static void Assembler(string s, Action<int, int, Hue> fill)
+    {
+        if (s.StartsWith('*') || s.StartsWith(".*")) { fill(0, s.Length, Hue.Turquoise); return; }
+        int i = 0;
+        while (i < s.Length && s[i] != ' ') i++;
+        while (i < s.Length && s[i] == ' ') i++;
+        int from = i;
+        while (i < s.Length && s[i] != ' ') i++;
+        fill(from, i, Hue.Red);
+        while (i < s.Length && s[i] == ' ') i++;
+        while (i < s.Length && s[i] != ' ')
+        {
+            from = i;
+            // L'FIELD is the length of a field, not the start of a string
+            bool attribute = i > 0 && "LTSIKNDO".Contains(char.ToUpperInvariant(s[i - 1])) && (i < 2 || !char.IsLetterOrDigit(s[i - 2]))
+                && i + 1 < s.Length && (char.IsLetter(s[i + 1]) || "&@#$_".Contains(s[i + 1]));
+            if (s[i] == '\'' && !attribute)
+            {
+                int e = s.IndexOf('\'', i + 1);
+                i = e < 0 ? s.Length : e + 1;
+                fill(from, i, Hue.White);
+            }
+            else if (char.IsLetter(s[i])) while (i < s.Length && (char.IsLetterOrDigit(s[i]) || "@#$_".Contains(s[i]))) i++;
+            else if (char.IsDigit(s[i])) { while (i < s.Length && char.IsDigit(s[i])) i++; fill(from, i, Hue.Pink); }
+            else { if ("()=+-*/,".Contains(s[i])) fill(i, i + 1, Hue.Yellow); i++; }
+        }
+        fill(i, s.Length, Hue.Turquoise);
+    }
+
     void Scan(string s, ref bool inside, Hue[]? h)
     {
         void Fill(int a, int b, Hue c) { if (h is not null) for (int k = a; k < b && k < h.Length; k++) h[k] = c; }
         if (_jcl && s.StartsWith("//*") || _cobol && s.Length > 6 && s[6] is '*' or '/' && _cobol) { Fill(0, s.Length, Hue.Turquoise); return; }
+        if (_bal) { Assembler(s, Fill); return; }
         for (int i = 0; i < s.Length;)
         {
             if (inside)

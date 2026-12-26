@@ -70,7 +70,7 @@ ISPF COMMANDS
   CANCEL            Close without saving
   UNDO REDO PROFILE CAPS HILITE BOUNDS EXPAND PRESERVE COLS TOP BOTTOM
   EDIT file         Open another file. SWAP (F9) moves between them
-  SAMPLES           List a COBOL program and a JCL job to practise on
+  SAMPLES           List the samples: COBOL, JCL, BAL, REXX, C and Java
   XEDIT             Switch this file to XEDIT style
 
   Trailing blanks are dropped from lines you retype, unless PRESERVE ON.
