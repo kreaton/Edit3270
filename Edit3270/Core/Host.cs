@@ -141,6 +141,9 @@ public sealed class Host
         Screen.Resize(r, c);
     }
 
+    /// <summary>Changes the screen size from outside the screen, keeping anything typed but not yet sent.</summary>
+    public void SwitchModel(string model) { Run("NOP"); SetModel(model); Refresh(); }
+
     static (int, int) ParseSize(string s)
     {
         var p = s.Split([' ', 'X'], StringSplitOptions.RemoveEmptyEntries);

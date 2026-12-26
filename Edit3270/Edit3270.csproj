@@ -11,7 +11,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Assets/3270-Regular.ttf;Assets/app.ico" />
+    <AvaloniaResource Include="Assets/3270-Regular.ttf;Assets/app.ico;Assets/app-256.png;Assets/bmc-button.png" />
     <None Include="Assets/3270-FONT-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../LICENSE;../THIRD-PARTY-NOTICES.md;../HOWTO.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../samples/*" Link="samples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
