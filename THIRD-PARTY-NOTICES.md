@@ -1,0 +1,37 @@
+# Third-party notices
+
+**Edit 3270** is © 2026 Per Hejndorf and is licensed under the [MIT License](LICENSE), except where stated below. This file lists the third-party components and assets it uses, each under its own licence. Licence texts and copyright notices are kept by the upstream projects at the *Source* links; where a licence requires its notice to travel with binaries, the upstream package already carries it.
+
+_Last reviewed: 2026-12-26. Versions are the ones resolved in this repository at that date; Dependabot keeps them current, so check the project files for the exact version of a given release._
+
+## Libraries included in the application
+
+| Library | Version | Licence | Source | Modified |
+|---|---|---|---|---|
+| Avalonia, Avalonia.Desktop, Avalonia.Themes.Simple and the Avalonia packages they bring in | 12.2.2 | MIT | [NuGet](https://www.nuget.org/packages/Avalonia/12.2.2) · [source](https://github.com/AvaloniaUI/Avalonia) | No |
+| SkiaSharp and HarfBuzzSharp, through Avalonia (they include Skia and HarfBuzz) | as resolved | MIT (Skia: BSD-3-Clause, HarfBuzz: MIT) | [source](https://github.com/mono/SkiaSharp) | No |
+| ANGLE, through Avalonia | as resolved | BSD-3-Clause | [source](https://github.com/AvaloniaUI/angle) | No |
+| Velopack | 1.3.39-g8d2844f | MIT | [NuGet](https://www.nuget.org/packages/Velopack/1.3.39-g8d2844f) · [source](https://github.com/velopack/velopack) | No |
+
+## Assets
+
+| Asset | Licence | Notes |
+|---|---|---|
+| IBM 3270 font (`Edit3270/Assets/3270-Regular.ttf`) | See [3270-FONT-LICENSE.txt](Edit3270/Assets/3270-FONT-LICENSE.txt) | By Ricardo Banffy and others, [source](https://github.com/rbanffy/3270font); not modified. The licence text is installed with the app |
+| App icon (`Edit3270/Assets/app.ico`, `tools/app-512.png`) | MIT, as this repository | Drawn by `tools/make_icon.py`; the digits are from the 3270 font |
+| Sample program and job (`samples/`) | MIT, as this repository | Written for this app; the data is made up |
+| Screenshots (`images/`) | MIT, as this repository | Taken of the app itself |
+
+## Runtime requirements, not included
+
+| Component | Licence | Source |
+|---|---|---|
+| .NET 10 Desktop Runtime | MIT | [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0); the installer adds it when missing |
+
+## Development tools, not included
+
+| Tool | Licence | Used for |
+|---|---|---|
+| xUnit, Microsoft.NET.Test.Sdk | Apache-2.0 / MIT | The test project |
+| Pillow | MIT-CMU (HPND) | `tools/make_icon.py` |
+| vpk (Velopack CLI) | MIT | Packing releases |
