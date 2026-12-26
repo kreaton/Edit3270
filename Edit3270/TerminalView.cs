@@ -58,15 +58,27 @@ public sealed class TerminalView : Control
 
     FormattedText Glyphs(string t, IBrush b) => new(t, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, _size, b);
 
+    /// <summary>Width and height of a character per unit of text size.</summary>
+    static readonly Lazy<(double W, double H)> Cell = new(() =>
+    {
+        var probe = new FormattedText("MMMMMMMMMM", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 100, Brushes.White);
+        return (probe.WidthIncludingTrailingWhitespace / 1000, probe.Height / 100);
+    });
+    const double StatusRows = 1.3;
+
+    /// <summary>The largest text size at which a screen fits in an area.</summary>
+    public static double TextSizeFor(Size area, int rows, int cols) =>
+        Math.Max(4, Math.Min(area.Width / cols / Cell.Value.W, area.Height / (rows + StatusRows) / Cell.Value.H));
+
+    /// <summary>The area a screen fills at a text size.</summary>
+    public static Size AreaFor(double textSize, int rows, int cols) =>
+        new(Math.Ceiling(textSize * Cell.Value.W * cols), Math.Ceiling(textSize * Cell.Value.H * (rows + StatusRows)));
+
     void Measure()
     {
-        // Font metrics at a reference size give the cell shape; the window decides the size.
-        _size = 100;
-        var probe = Glyphs("MMMMMMMMMM", Brushes.White);
-        double adv = probe.WidthIncludingTrailingWhitespace / 1000, line = probe.Height / 100;
-        _size = Math.Max(4, Math.Min(Bounds.Width / S.Cols / adv, Bounds.Height / (S.Rows + 1.3) / line));
-        _cw = adv * _size; _ch = line * _size;
-        _x0 = Math.Floor((Bounds.Width - _cw * S.Cols) / 2); _y0 = Math.Floor((Bounds.Height - _ch * (S.Rows + 1.3)) / 2);
+        _size = TextSizeFor(Bounds.Size, S.Rows, S.Cols);
+        _cw = Cell.Value.W * _size; _ch = Cell.Value.H * _size;
+        _x0 = Math.Floor((Bounds.Width - _cw * S.Cols) / 2); _y0 = Math.Floor((Bounds.Height - _ch * (S.Rows + StatusRows)) / 2);
     }
 
     public override void Render(DrawingContext dc)

@@ -48,7 +48,7 @@ New to this kind of editor, or rusty? The **[HOWTO guide](HOWTO.md)** has recipe
 - **SORT, BOUNDS, COLS, CUT and PASTE, CREATE, REPLACE and COPY**, with 200 steps of undo
 - **Colors** for COBOL, JCL, BAL, REXX, C, Java, C#, SQL, Python, JSON, XML and others, or an all green or amber screen
 - **Screen sizes** of the 3278 models 2 to 5, and any size up to 100 x 250
-- **Switches on the title bar** for the colors and the screen size
+- **Switches on the title bar** for the colors and the screen size. They are remembered, and the window fits itself to the screen size
 - **Keeps your files as they were**: encoding (UTF-8, UTF-16, Latin-1), byte order mark and line endings
 
 Not included: the HEX display, edit macros (REXX), a real split screen (F2 goes to the file list instead), and data set or host access.
@@ -61,8 +61,10 @@ Not included: the HEX display, edit macros (REXX), a real split screen (F2 goes 
 |---|---|
 | `--xedit` | open files in XEDIT style |
 | `--view` | read only |
-| `--green`, `--amber` | monochrome terminals |
+| `--color`, `--green`, `--amber` | color or monochrome terminal |
 | `--model 2` | 24x80; also `3` (32x80), `4` (43x80) and `5` (27x132) |
+
+The colors and screen size you choose in the editor are remembered. These options change them for one run only.
 
 With a folder you get a list of its files. With no name at all you get the samples, copied to `Edit3270 samples` in your Documents folder. Files you have changed there are never overwritten.
 

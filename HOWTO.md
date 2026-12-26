@@ -63,8 +63,9 @@ command. What you have typed is kept.
 | Model 5 | `MODEL 5` | 27 lines of 132 characters |
 | | `MODEL 50 160` | Any other size |
 
-The text grows and shrinks to fit the window, so maximize it for model 5. The
-**(i)** shows the version and checks for updates.
+Your choices are remembered. The window changes size to fit the new screen, with
+the text as large as before, or as large as your monitor has room for. Drag the
+edges to make the text larger or smaller. The **(i)** shows the version and checks for updates.
 
 ## 2. Open, save and close
 
