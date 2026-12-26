@@ -95,6 +95,7 @@ DISPLAY
   MODEL 5           27 x 132     MODEL 50 160 for any other size
   COLOR GREEN       or AMBER, or COLOR
   PFSHOW OFF        Hide the function key rows
+  The title bar has buttons for these, and (i) for the version and updates.
   Text size follows the window size.
 """;
 }

@@ -504,6 +504,17 @@ public class EditorTests
             Assert.All(File.ReadAllLines(Path.Combine(dir, f)), l => Assert.True(l.Length <= 71, l));
     }
 
+    [Fact]
+    public void SwitchingModelKeepsWhatIsTyped()
+    {
+        var t = new Term("aaa\nbbb").Data(2, 0, "ZZ");
+        t.Host.SwitchModel("5");
+        Assert.Equal((27, 132), (t.S.Rows, t.S.Cols));
+        Assert.Equal("aaa\nZZb", t.Text); Assert.True(t.E.Dirty);
+        t.Host.ShowFiles(); t.Host.SwitchModel("2");
+        Assert.Equal((24, 80), (t.S.Rows, t.S.Cols)); Assert.Contains("Edit Entry Panel", t.Screen);
+    }
+
     // ---- XEDIT ----
 
     static Term X(string s) => new(s, null, true);

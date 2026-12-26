@@ -14,7 +14,9 @@ public sealed class MainWindow : Window
     {
         Title = "Edit 3270";
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Edit3270/Assets/app.ico")));
-        Width = 960; Height = 770; MinWidth = 480; MinHeight = 360;
+        Width = 960; Height = 810; MinWidth = 640; MinHeight = 400;
+        WindowDecorations = WindowDecorations.BorderOnly;        // HeaderBar is the title bar
+        ExtendClientAreaToDecorationsHint = true; ExtendClientAreaTitleBarHeightHint = HeaderBar.BarHeight;
         Background = Brushes.Black;
         _host.Look = Program.Look; _host.XeditDefault = Program.Xedit;
         string? problem = null;
@@ -24,9 +26,18 @@ public sealed class MainWindow : Window
         _host.Exit = () => Dispatcher.UIThread.Post(Close);
         var term = new TerminalView(_host);
         if (problem is not null) term.Notice = problem;
-        Content = term;
+        var bar = new HeaderBar(_host, this);
+        DockPanel.SetDock(bar, Dock.Top);
+        var root = new DockPanel { Children = { bar, term } };
+        root[!MarginProperty] = this[!OffScreenMarginProperty];      // a maximized window reaches past the edges of the screen
+        Content = root;
+        bar.Switched += term.InvalidateVisual;
+        bar.About += async () => { await new AboutWindow(this).ShowDialog(this); term.Focus(); };
         term.StateChanged += () =>
+        {
+            bar.Refresh();
             Title = _host.Active is EditorSession { FilePath: { } p } e ? $"{(e.Dirty ? "*" : "")}{Path.GetFileName(p)} - Edit 3270" : "Edit 3270";
+        };
         Opened += (_, _) => term.Focus();
         Closing += (_, e) =>
         {

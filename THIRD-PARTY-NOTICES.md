@@ -18,8 +18,9 @@ _Last reviewed: 2026-12-26. Versions are the ones resolved in this repository at
 | Asset | Licence | Notes |
 |---|---|---|
 | IBM 3270 font (`Edit3270/Assets/3270-Regular.ttf`) | See [3270-FONT-LICENSE.txt](Edit3270/Assets/3270-FONT-LICENSE.txt) | By Ricardo Banffy and others, [source](https://github.com/rbanffy/3270font); not modified. The licence text is installed with the app |
-| App icon (`Edit3270/Assets/app.ico`, `tools/app-512.png`) | MIT, as this repository | Drawn by `tools/make_icon.py`; the digits are from the 3270 font |
-| Sample program and job (`samples/`) | MIT, as this repository | Written for this app; the data is made up |
+| App icon (`Edit3270/Assets/app.ico`, `Edit3270/Assets/app-256.png`, `tools/app-512.png`) | MIT, as this repository | Drawn by `tools/make_icon.py`; the digits are from the 3270 font |
+| `Edit3270/Assets/bmc-button.png` | Buy Me a Coffee brand asset, used as they provide it for creators' links; not covered by this project's MIT License | Buy Me a Coffee's official yellow button, resized to 256 × 72 px; links to the author's own page |
+| Sample programs and job (`samples/`) | MIT, as this repository | Written for this app; the data is made up |
 | Screenshots (`images/`) | MIT, as this repository | Taken of the app itself |
 
 ## Runtime requirements, not included

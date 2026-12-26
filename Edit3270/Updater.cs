@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using Avalonia.Controls;
 using Velopack;
 using Velopack.Sources;
 
@@ -9,7 +10,8 @@ namespace Edit3270;
 static class Updater
 {
     static UpdateManager? _manager;
-    static Task _download = Task.CompletedTask;
+    static Task<VelopackAsset?> _download = Task.FromResult<VelopackAsset?>(null);
+    static bool _restartAfterInstall;
 
     /// <summary>False when run from Visual Studio or a build folder: there is nothing to update then.</summary>
     public static bool IsInstalled => Manager(BuildInfo.RepoUrl).IsInstalled;
@@ -23,17 +25,37 @@ static class Updater
         if (!manager.IsInstalled) return;
 
         _manager = manager;
-        _download = Task.Run(async () =>
+        _ = DownloadLatestAsync();      // a failure (offline, GitHub unreachable) is ignored here: the next start tries again
+    }
+
+    /// <summary>
+    /// Downloads the newest version and returns it, or null if there is none. Joins a download that is already
+    /// running. Throws if GitHub can't be reached or the download fails.
+    /// </summary>
+    public static Task<VelopackAsset?> DownloadLatestAsync()
+    {
+        if (_manager is not { } manager) return Task.FromResult<VelopackAsset?>(null);
+
+        if (_download.IsCompleted)
         {
-            try
+            _download = Task.Run(async () =>
             {
-                if (await manager.CheckForUpdatesAsync() is { } update) await manager.DownloadUpdatesAsync(update);
-            }
-            catch (Exception)
-            {
-                // Offline or GitHub unreachable: the next start tries again
-            }
-        });
+                if (await manager.CheckForUpdatesAsync() is not { } update) return null;
+                await manager.DownloadUpdatesAsync(update);      // returns right away if it was downloaded before
+                return update.TargetFullRelease;
+            });
+        }
+        return _download;
+    }
+
+    /// <summary>
+    /// Closes the main window the normal way, so it still warns about unsaved changes.
+    /// Once the app has closed, <see cref="InstallOnExit"/> installs the update and starts the app again.
+    /// </summary>
+    public static void CloseAndInstall(Window mainWindow)
+    {
+        _restartAfterInstall = true;
+        mainWindow.Close();
     }
 
     /// <summary>
@@ -48,7 +70,7 @@ static class Updater
         try
         {
             if (_manager.UpdatePendingRestart is { } downloaded)
-                _manager.WaitExitThenApplyUpdates(downloaded, silent: true, restart: false);
+                _manager.WaitExitThenApplyUpdates(downloaded, silent: !_restartAfterInstall, restart: _restartAfterInstall);
         }
         catch (Exception)
         {

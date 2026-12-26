@@ -53,6 +53,19 @@ line commands run, then the command line.
 
 Enter does not split a line. See [section 10](#10-split-join-and-reflow).
 
+**Change the look of the screen** with the buttons on the title bar, or with a
+command. What you have typed is kept.
+
+| Title bar | Command | Screen |
+|---|---|---|
+| Color, Green, Amber | `COLOR`, `COLOR GREEN`, `COLOR AMBER` | The kind of terminal |
+| Model 2, 3, 4 | `MODEL 2`, `3`, `4` | 24, 32 or 43 lines of 80 characters |
+| Model 5 | `MODEL 5` | 27 lines of 132 characters |
+| | `MODEL 50 160` | Any other size |
+
+The text grows and shrinks to fit the window, so maximize it for model 5. The
+**(i)** shows the version and checks for updates.
+
 ## 2. Open, save and close
 
 **Open a file from the file list.** Type a letter in the `S` column next to the

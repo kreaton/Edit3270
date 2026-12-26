@@ -48,6 +48,7 @@ New to this kind of editor, or rusty? The **[HOWTO guide](HOWTO.md)** has recipe
 - **SORT, BOUNDS, COLS, CUT and PASTE, CREATE, REPLACE and COPY**, with 200 steps of undo
 - **Colors** for COBOL, JCL, BAL, REXX, C, Java, C#, SQL, Python, JSON, XML and others, or an all green or amber screen
 - **Screen sizes** of the 3278 models 2 to 5, and any size up to 100 x 250
+- **Switches on the title bar** for the colors and the screen size
 - **Keeps your files as they were**: encoding (UTF-8, UTF-16, Latin-1), byte order mark and line endings
 
 Not included: the HEX display, edit macros (REXX), a real split screen (F2 goes to the file list instead), and data set or host access.
@@ -67,7 +68,7 @@ With a folder you get a list of its files. With no name at all you get the sampl
 
 ## Good to know
 
-- The version, build time and commit are shown at the end of the F1 help.
+- The **(i)** on the title bar shows the version, build time and commit, and can check for updates and install them right away.
 - The only network traffic is the update check against this repository's releases.
 
 ## Credits
@@ -91,6 +92,7 @@ The app is built with Avalonia on .NET 10. Installs and updates use Velopack.
 | `Edit3270/Core/` | The editor itself, with no window code: screen buffer, files, commands, help text |
 | `Edit3270/Core/EditorSession*.cs` | One open file: layout and Enter processing, primary, line and XEDIT commands |
 | `Edit3270/TerminalView.cs` | Draws the 3270 screen and turns keys into terminal actions |
+| `Edit3270/HeaderBar.cs`, `AboutWindow.cs` | The title bar and the About box |
 | `Edit3270/Updater.cs` | Background download and install on exit |
 | `Edit3270.Tests` | xUnit tests that drive the editor through its screen, like a terminal user |
 | `samples/` | The sample files, installed with the app |
