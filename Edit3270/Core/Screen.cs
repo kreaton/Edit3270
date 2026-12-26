@@ -39,6 +39,7 @@ public sealed class Screen
     public int Row, Col;
     public bool InsertMode;
     public string Inhibit = "";
+    public List<int> TabStops { get; } = [];     // screen columns where Tab stops inside a data field
 
     public Screen(int rows, int cols) { Rows = rows; Cols = cols; Cells = new Cell[rows * cols]; }
 
@@ -49,7 +50,7 @@ public sealed class Screen
         Fields.Clear();
     }
 
-    public void Clear() { Array.Clear(Cells); Fields.Clear(); Inhibit = ""; }
+    public void Clear() { Array.Clear(Cells); Fields.Clear(); TabStops.Clear(); Inhibit = ""; }
 
     public ref Cell At(int r, int c) => ref Cells[r * Cols + c];
 
@@ -180,13 +181,15 @@ public sealed class Screen
 
     public void Tab()
     {
+        if (Current is { Kind: FieldKind.Data } && TabStops.Where(c => c > Col).DefaultIfEmpty(-1).Min() is >= 0 and var stop) { Inhibit = ""; Col = stop; return; }
         int p = Row * Cols + Col;
         GoTo(Fields.Where(f => Pos(f) > p).MinBy(Pos) ?? Fields.MinBy(Pos));
     }
     public void BackTab()
     {
+        if (Current is { Kind: FieldKind.Data } f && TabStops.Where(c => c < Col && c > f.Col).DefaultIfEmpty(-1).Max() is >= 0 and var stop) { Inhibit = ""; Col = stop; return; }
         int p = Row * Cols + Col;
-        GoTo(Fields.Where(f => Pos(f) < p).MaxBy(Pos) ?? Fields.MaxBy(Pos));
+        GoTo(Fields.Where(x => Pos(x) < p).MaxBy(Pos) ?? Fields.MaxBy(Pos));
     }
     /// <summary>3270 New Line key: first input field on a following row.</summary>
     public void NewLine() => GoTo(Fields.Where(f => f.Row > Row).MinBy(Pos) ?? Fields.MinBy(Pos));

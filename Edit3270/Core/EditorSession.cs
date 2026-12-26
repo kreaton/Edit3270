@@ -62,7 +62,7 @@ public sealed partial class EditorSession : IPanel
         else if (view) throw new CommandError("File not found");
         else e._message = "New file";
         e._hilite = Highlighter.For(path, e._lines.FirstOrDefault()?.Text ?? "");
-        if (e._lines.Any(l => l.Text.Contains('\t'))) e._message = "File has tabs - see EXPAND";
+        if (e._lines.Any(l => l.Text.Contains('\t'))) e._message = "File has tabs - see TABS and EXPAND";
         return e;
     }
 
@@ -93,14 +93,19 @@ public sealed partial class EditorSession : IPanel
     }
 
     /// <summary>Shows the =MASK> line above the given list position. There is only one at a time.</summary>
-    void ShowMask(int at)
+    void ShowMask(int at) => ShowSetting(LineKind.Mask, at);
+
+    void ShowSetting(LineKind kind, int at)
     {
-        var line = new Line("", LineKind.Mask);
+        var line = new Line("", kind);
         _lines.Insert(at, line);
-        _lines.RemoveAll(l => l.Kind == LineKind.Mask && l.Id != line.Id);
+        _lines.RemoveAll(l => l.Kind == kind && l.Id != line.Id);
         _blockState = null;
         Want(line.Id, 0);
     }
+
+    /// <summary>The text of a row; the mask and tabs lines show the current setting.</summary>
+    string Shown(Line l) => l.Kind switch { LineKind.Mask => _mask, LineKind.Tabs => _tabs, _ => l.Text };
 
     void Update(int i, string text, bool flag = false)
     {
@@ -214,6 +219,7 @@ public sealed partial class EditorSession : IPanel
             }
             RenderRow(s, r, info, number, w);
         }
+        s.TabStops.AddRange(_stops.Select(c => 8 + c - _left).Where(c => c >= 8 && c < s.Cols));
         PlaceCursor(s);
         _message = ""; _alarm = false;
     }
@@ -235,10 +241,10 @@ public sealed partial class EditorSession : IPanel
         var l = _lines[info.Index];
         string prefix = l.Pending ?? l.Label ?? l.Flag ?? (l.Kind switch
         {
-            LineKind.Insert => "''''''", LineKind.Cols => "=COLS>", LineKind.Note => "=NOTE=", LineKind.Mask => _xedit ? "=MASK" : "=MASK>",
+            LineKind.Insert => "''''''", LineKind.Cols => "=COLS>", LineKind.Note => "=NOTE=", LineKind.Mask => _xedit ? "=MASK" : "=MASK>", LineKind.Tabs => _xedit ? "=TABS" : "=TABS>",
             _ => info.Kind == RowKind.Excluded ? "- - - " : _xedit && !_numbers ? "=====" : number.ToString("D6")[^6..]
         });
-        if (_xedit && l.Pending is null && l.Label is null && l.Kind != LineKind.Mask) prefix = l.Flag is not null || l.Kind != LineKind.Data || info.Kind == RowKind.Excluded ? "=====" : prefix.Length > 5 ? prefix[^5..] : prefix;
+        if (_xedit && l.Pending is null && l.Label is null && l.Kind is not (LineKind.Mask or LineKind.Tabs)) prefix = l.Flag is not null || l.Kind != LineKind.Data || info.Kind == RowKind.Excluded ? "=====" : prefix.Length > 5 ? prefix[^5..] : prefix;
         Hue hue = l.Pending is not null ? Hue.Red : l.Label is not null ? Hue.Yellow : l.Flag == "==ERR>" ? Hue.Red : l.Flag is not null ? Hue.Yellow
             : l.Kind == LineKind.Insert ? Hue.Red : l.Kind != LineKind.Data ? Hue.White : _xedit ? Hue.Turquoise : Hue.Turquoise;
         if (View) s.Put(r, 1, prefix, hue);
@@ -252,7 +258,7 @@ public sealed partial class EditorSession : IPanel
         }
         if (l.Kind == LineKind.Cols) { s.Put(r, 8, Scale(_left, w, false), Hue.White); return; }
         if (l.Kind == LineKind.Note) { s.Put(r, 8, l.Text, Hue.White); return; }
-        string text = l.Kind == LineKind.Mask ? _mask : l.Text;
+        string text = Shown(l);
         string seg = text.Length > _left ? text.Substring(_left, Math.Min(w, text.Length - _left)) : "";
         Hue[]? paint = _hiliteOn && l.Kind == LineKind.Data ? _hilite.Paint(l.Text, _blockState![info.Index]) : null;
         if (IsHelp && l.Text.Length > 0 && l.Text[0] != ' ') paint = Enumerable.Repeat(Hue.White, l.Text.Length).ToArray();
@@ -354,6 +360,7 @@ public sealed partial class EditorSession : IPanel
         catch (CommandError e) { Say(e.Message, true); if (command == typed) { _keepCommand = typed; } }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("I/O error: " + e.Message, true); }
         _source = null; _dest = null;
+        AlignTabs();
         if (command == typed && typed != "" && _wantLine == 0) _wantCommand = true;
         if (_state != before.State && !_isUndo)
         {
@@ -402,6 +409,7 @@ public sealed partial class EditorSession : IPanel
     {
         int w = DataWidth(s);
         long follow = 0;
+        string? tabs = null;
         foreach (var f in s.Fields.Where(f => f.Modified).ToList())
         {
             if (f.Kind == FieldKind.Data)
@@ -409,11 +417,12 @@ public sealed partial class EditorSession : IPanel
                 var l = _lines[f.Tag];
                 string typed = s.Read(f);
                 if (_capsOn) typed = typed.ToUpperInvariant();
-                string old = l.Kind == LineKind.Mask ? _mask : l.Text;
+                string old = Shown(l);
                 string text = old.Length <= _left && typed == "" ? old : old.PadRight(_left)[.._left] + typed;
                 if (old.Length > _left + w) text = text.PadRight(_left + w) + old[(_left + w)..];
                 if (!_preserve && old.Length <= _left + w) text = text.TrimEnd(' ');
                 if (l.Kind == LineKind.Mask) _mask = text;      // not part of the file, so not a change to it
+                else if (l.Kind == LineKind.Tabs) tabs = text;
                 else if (l.Kind == LineKind.Insert)
                 {
                     _lines[f.Tag] = l with { Kind = LineKind.Data, Text = text };
@@ -432,6 +441,7 @@ public sealed partial class EditorSession : IPanel
                     : _lines[f.Tag] with { Pending = cmd == "" ? null : cmd, Label = wasText && cmd == "" ? null : _lines[f.Tag].Label };
             }
         }
+        if (tabs is not null) SetTabs(tabs, _tabChars);
         // a label belongs to one line only
         foreach (var g in s.Fields.Where(f => f is { Kind: FieldKind.Prefix, Modified: true, Tag: >= 0 }).Select(f => _lines[f.Tag]).Where(l => l.Label is not null).ToList())
             for (int i = 0; i < _lines.Count; i++) if (_lines[i].Label == g.Label && _lines[i].Id != g.Id) _lines[i] = _lines[i] with { Label = null };
@@ -461,7 +471,7 @@ public sealed partial class EditorSession : IPanel
         var before = new Snap([.. _lines], _state);
         Say("");
         ReadCursor(s);
-        if (_curLine != 0 && _lines[IndexOf(_curLine)].Kind == LineKind.Mask) { s.TypeText(parts[0]); return; }
+        if (_curLine != 0 && _lines[IndexOf(_curLine)].Kind is LineKind.Mask or LineKind.Tabs) { s.TypeText(parts[0]); return; }
         Commit(s, false);
         _keepCommand = s.Fields.Where(f => f.Kind == FieldKind.Command).Select(s.Read).FirstOrDefault();
         int i = IndexOf(_curLine);
@@ -471,7 +481,7 @@ public sealed partial class EditorSession : IPanel
         _lines[i] = _lines[i] with { Text = made[0], Kind = LineKind.Data };
         var extra = made.Skip(1).Select(t => new Line(t)).ToList();
         _lines.InsertRange(i + 1, extra);
-        Touch();
+        Touch(); AlignTabs();
         Want(extra.Count == 0 ? _lines[i].Id : extra[^1].Id, extra.Count == 0 ? _curCol + parts[0].Length : parts[^1].Length);
         _undo.Add(before); _redo.Clear();
     }

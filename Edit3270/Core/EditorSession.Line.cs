@@ -14,7 +14,7 @@ public sealed partial class EditorSession
 
     static readonly Dictionary<string, string> Blocks = new()
     { ["DD"] = "D", ["CC"] = "C", ["MM"] = "M", ["RR"] = "R", ["XX"] = "X", ["OO"] = "O", ["UCC"] = "UC", ["LCC"] = "LC", ["(("] = "(", ["))"] = ")", ["<<"] = "<", [">>"] = ">" };
-    static readonly HashSet<string> Singles = ["I", "D", "C", "M", "R", "X", "O", "UC", "LC", "(", ")", "<", ">", "A", "B", "S", "F", "L", "TS", "TF", "TE", "COLS", "/", "SCALE", "MASK"];
+    static readonly HashSet<string> Singles = ["I", "D", "C", "M", "R", "X", "O", "UC", "LC", "(", ")", "<", ">", "A", "B", "S", "F", "L", "TS", "TF", "TE", "COLS", "/", "SCALE", "MASK", "TABS"];
 
     /// <summary>Returns false when something is wrong or still incomplete.</summary>
     bool LineCommands(string verb, Screen s)
@@ -70,6 +70,13 @@ public sealed partial class EditorSession
         if (sources.Count > 1 || dests.Count > 1 && sources.Count > 0) throw new CommandError("Conflicting line commands");
 
         foreach (var o in ops.Except(sources).Except(dests)) { Clear(o); Simple(o, s); }
+
+        // Another command on the same screen may have removed a line that a copy or move points to.
+        if (sources.Concat(dests).Any(o => o.Start != 0 && (IndexOf(o.Start) < 0 || IndexOf(o.End) < 0)))
+        {
+            foreach (var o in sources.Concat(dests)) Clear(o);
+            throw new CommandError("Copy or move line was deleted");
+        }
 
         bool takesSource = verb is "CUT" or "CREATE" or "CRE" or "REPLACE" or "REPL" or "REP" or "PUT" or "PUTD";
         bool takesDest = verb is "PASTE" or "COPY" or "GET";
@@ -169,6 +176,7 @@ public sealed partial class EditorSession
                 break;
             case "COLS" or "SCALE": _lines.Insert(a, new Line("", LineKind.Cols)); _blockState = null; break;
             case "MASK": ShowMask(a); break;
+            case "TABS": ShowSetting(LineKind.Tabs, a); break;
             case "/": _top = a + 1; break;
             case "TS": SplitLine(a); break;
             case "TF": Flow(a, o.HasN ? n : _boundR > 0 ? _boundR : 72); break;

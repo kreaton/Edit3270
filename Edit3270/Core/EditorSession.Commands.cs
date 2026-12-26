@@ -86,6 +86,7 @@ public sealed partial class EditorSession
                 if (arg.Equals("OFF", StringComparison.OrdinalIgnoreCase)) { _mask = ""; _lines.RemoveAll(l => l.Kind == LineKind.Mask); _blockState = null; Say("MASK OFF"); return true; }
                 if (arg != "") throw new CommandError("MASK or MASK OFF");
                 ShowMask(Math.Clamp(_top - 1, 0, _lines.Count)); if (_top == 0) _top = 1; return true;
+            case "TABS" or "TAB": Tabs(arg); return true;
             case "SAMPLES": _host.ShowSamples(); return true;
             case "BOUNDS" or "BOUND" or "BNDS" or "BND":
                 var b = arg.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
@@ -130,7 +131,7 @@ public sealed partial class EditorSession
             _keepCommand = "SAVE " + arg;
             return false;
         }
-        bool widened = _format.Encode([.. Data], out var bytes);
+        bool widened = _format.Encode([.. Data.Select(Stored)], out var bytes);
         File.WriteAllBytes(path, bytes);
         _confirmSave = false;
         if (!other || FilePath is null) { FilePath = path; _format.Stamp = File.GetLastWriteTimeUtc(path); _saved = _state; }
@@ -159,7 +160,7 @@ public sealed partial class EditorSession
         var lines = _source?.Lines ?? throw new CommandError("Mark lines with C or M first");
         var (src, _) = _source.Value;
         lines = lines.Where(l => l.Kind == LineKind.Data).ToList();
-        new FileFormat { Encoding = _format.Encoding, Eol = _format.Eol }.Encode(lines, out var bytes);
+        new FileFormat { Encoding = _format.Encoding, Eol = _format.Eol }.Encode([.. lines.Select(Stored)], out var bytes);
         File.WriteAllBytes(path, bytes);
         if (src.Name == "M") { NeedEdit(); RemoveRange(IndexOf(src.Start), IndexOf(src.End) - IndexOf(src.Start) + 1); }
         Say($"{lines.Count} lines written");
@@ -191,7 +192,7 @@ public sealed partial class EditorSession
     {
         var (a, b) = LabelRange(FindSpec.Parse(arg, 0, null));
         var lines = (_source?.Lines ?? _lines.GetRange(a, Math.Max(0, b - a + 1))).Where(l => l.Kind == LineKind.Data).ToList();
-        _host.Clip = lines.Select(l => l.Text).ToList();
+        _host.Clip = lines.Select(l => Stored(l).Text).ToList();
         _host.ClipboardOut?.Invoke(string.Join(Environment.NewLine, _host.Clip));
         if (_source is { Op.Name: "M" } m) { NeedEdit(); RemoveRange(IndexOf(m.Op.Start), m.Lines.Count); }
         Say($"{lines.Count} lines {(_source is { Op.Name: "M" } ? "cut" : "copied")}");
@@ -504,10 +505,13 @@ public sealed partial class EditorSession
     void Expand(string arg)
     {
         int n = arg == "" ? 8 : int.TryParse(arg, out int k) && k is > 0 and <= 32 ? k : throw new CommandError("EXPAND 1 to 32");
+        int[]? stops = _tabChars && arg == "" ? _stops : null;
+        if (_tabChars) SetTabs(_tabs, false);      // bring the tab characters back first, so UNDO can restore them
         int count = 0;
         for (int i = 0; i < _lines.Count; i++)
         {
             if (_lines[i].Kind != LineKind.Data || !_lines[i].Text.Contains('\t')) continue;
+            if (stops is not null) { Update(i, ExpandTabs(_lines[i].Text, stops).Text); count++; continue; }
             var sb = new System.Text.StringBuilder();
             foreach (char c in _lines[i].Text) if (c == '\t') sb.Append(' ', n - sb.Length % n); else sb.Append(c);
             Update(i, sb.ToString()); count++;
@@ -522,7 +526,7 @@ public sealed partial class EditorSession
         _lines.InsertRange(at,
         [
             new Line($"{_hilite.Name}  {_format.Name}  LINES {Data.Count()}  FINAL-EOL {On(_format.FinalEol)}", LineKind.Note),
-            new Line($"CAPS {On(_capsOn)}  PRESERVE {On(_preserve)}  HILITE {On(_hiliteOn)}  BOUNDS {(_boundR == 0 ? "NONE" : $"{_boundL} {_boundR}")}  MASK {On(_mask != "")}", LineKind.Note)
+            new Line($"CAPS {On(_capsOn)}  PRESERVE {On(_preserve)}  HILITE {On(_hiliteOn)}  BOUNDS {(_boundR == 0 ? "NONE" : $"{_boundL} {_boundR}")}  MASK {On(_mask != "")}  TABS {On(_stops.Length > 0)}{(_tabChars ? " X'09'" : "")}", LineKind.Note)
         ]);
         _blockState = null; if (_top == 0) _top = 1;
     }

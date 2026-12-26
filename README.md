@@ -44,12 +44,13 @@ New to this kind of editor, or rusty? The **[HOWTO guide](HOWTO.md)** has recipe
 - **Find and change** with words, columns, labels, picture strings, hexadecimal and regular expressions
 - **Exclude lines** to see and work on only the ones that matter
 - **MASK** to start every new line with the same text
+- **TABS** to set where the Tab key stops, and `TABS ON X'09'` to line up tab characters while keeping them in the file
 - **SORT, BOUNDS, COLS, CUT and PASTE, CREATE, REPLACE and COPY**, with 200 steps of undo
 - **Colors** for COBOL, JCL, REXX, C#, SQL, Python, JSON, XML and others, or an all green or amber screen
 - **Screen sizes** of the 3278 models 2 to 5, and any size up to 100 x 250
 - **Keeps your files as they were**: encoding (UTF-8, UTF-16, Latin-1), byte order mark and line endings
 
-Not included: the HEX display, edit macros (REXX), the TABS line, a real split screen (F2 goes to the file list instead), and data set or host access.
+Not included: the HEX display, edit macros (REXX), a real split screen (F2 goes to the file list instead), and data set or host access.
 
 ## Starting it from a command line
 
