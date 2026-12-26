@@ -8,7 +8,7 @@ static class Program
 {
     public static List<string> Files { get; } = [];
     public static bool ViewOnly, Xedit;
-    public static Look Look = Look.Color;
+    public static Look? Look;
     public static string? Model;
 
     [STAThread]
@@ -31,11 +31,12 @@ static class Program
             {
                 case "--view": ViewOnly = true; break;
                 case "--xedit": Xedit = true; break;
-                case "--green": Look = Look.Green; break;
-                case "--amber": Look = Look.Amber; break;
+                case "--color": Look = Core.Look.Color; break;
+                case "--green": Look = Core.Look.Green; break;
+                case "--amber": Look = Core.Look.Amber; break;
                 case "--model" when i + 1 < args.Length: Model = args[++i]; break;
                 case "--help" or "-h":
-                    Console.WriteLine("edit3270 [--xedit] [--view] [--green|--amber] [--model 2|3|4|5] [file ... | folder]"); return 0;
+                    Console.WriteLine("edit3270 [--xedit] [--view] [--color|--green|--amber] [--model 2|3|4|5] [file ... | folder]"); return 0;
                 default: Files.Add(args[i]); break;
             }
         }

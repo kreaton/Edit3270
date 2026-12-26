@@ -1,4 +1,5 @@
 using System.Text;
+using Edit3270;
 using Edit3270.Core;
 using Xunit;
 
@@ -513,6 +514,26 @@ public class EditorTests
         Assert.Equal("aaa\nZZb", t.Text); Assert.True(t.E.Dirty);
         t.Host.ShowFiles(); t.Host.SwitchModel("2");
         Assert.Equal((24, 80), (t.S.Rows, t.S.Cols)); Assert.Contains("Edit Entry Panel", t.Screen);
+    }
+
+    [Fact]
+    public void SettingsAreRememberedOneByOne()
+    {
+        var path = Path.Combine(Directory.CreateTempSubdirectory("e3270").FullName, "new", "settings.json");
+        Assert.Equal((Look.Color, "32x80"), (Settings.Load(path).Look, Settings.Load(path).Model));
+        Settings.Update(path, s => s.Look = Look.Amber);
+        Settings.Update(path, s => s.Model = "27x132");
+        var saved = Settings.Load(path);
+        Assert.Equal((Look.Amber, "27x132"), (saved.Look, saved.Model));
+        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(path)!));
+        var h = new Host(Path.GetTempPath()); h.SetModel(saved.Model);
+        Assert.Equal((27, 132), (h.Screen.Rows, h.Screen.Cols));
+
+        foreach (var bad in new[] { "", "not json", "null", "{\"Look\":\"Pink\"}", "{\"Look\":77}" })
+        {
+            File.WriteAllText(path, bad);
+            Assert.Equal(Look.Color, Settings.Load(path).Look);
+        }
     }
 
     // ---- XEDIT ----
