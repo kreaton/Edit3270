@@ -77,13 +77,18 @@ public sealed class Host
             if (!Directory.Exists(from)) throw new CommandError("Sample files not found");
             Directory.CreateDirectory(to);
             foreach (var f in Directory.EnumerateFiles(from))
-                if (Path.Combine(to, Path.GetFileName(f)) is var copy && !File.Exists(copy)) File.Copy(f, copy);
+            {
+                string copy = Path.Combine(to, Path.GetFileName(f));
+                if (File.Exists(copy)) continue;
+                File.Copy(f, copy);
+                File.SetLastWriteTimeUtc(copy, DateTime.UtcNow);      // the Linux package dates every file 1970
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new CommandError("Cannot copy the samples: " + e.Message); }
         Files.Go(to);
         Active = Files;
     }
-    public string SamplesParent { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+    public string SamplesParent { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify);      // Linux: may not exist yet
 
     public void Swap()
     {

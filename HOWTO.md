@@ -204,7 +204,7 @@ destination and type the other half, or type `RESET` to give up.
 4. Type `a` or `b` on a line *and* `PASTE` on the command line, then Enter.
 
 `CUT` with nothing marked copies the whole file. It also puts the lines on the
-Windows clipboard. `PASTE` uses the editor's own clipboard, though; to bring in
+system clipboard. `PASTE` uses the editor's own clipboard, though; to bring in
 text copied in another program, put the cursor in the text and press Ctrl+V.
 
 **Bring in a whole file:** `a` on a line, and `COPY other.txt` on the command line.

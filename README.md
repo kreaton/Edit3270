@@ -2,14 +2,14 @@
 
 [![Release](https://img.shields.io/github/v/release/kreaton/Edit3270)](https://github.com/kreaton/Edit3270/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
+![Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 ![.NET 10](https://img.shields.io/badge/.NET-10-lightgrey)
 ![Avalonia](https://img.shields.io/badge/UI-Avalonia-lightgrey)
 [![GitHub stars](https://img.shields.io/github/stars/kreaton/Edit3270?style=flat&logo=github&color=yellow)](https://github.com/kreaton/Edit3270/stargazers)
 
 ⭐ If Edit 3270 earns a place on your machine, [star it on GitHub](https://github.com/kreaton/Edit3270) — it's free, made by one developer, and stars are how other people find it. I'd also be grateful if you <a href="https://www.buymeacoffee.com/phejndorf"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black" alt="buy me a coffee ☕" align="top"></a> to show your appreciation.
 
-⬇️ **[Download the installer](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** · [How to install](#install) · [HOWTO guide](HOWTO.md)
+⬇️ **[Download for Windows](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** · **[Download for Linux](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270.AppImage)** · [How to install](#install) · [HOWTO guide](HOWTO.md)
 
 **The mainframe editors, for the files on your PC.**
 
@@ -19,11 +19,26 @@ A text editor that looks and works like ISPF/PDF Edit on an IBM 3270 terminal, a
 
 ## Install
 
+### Windows
+
 **[Download the installer](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** and run it. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
 
 The installer isn't code-signed and not many people have downloaded it yet, so expect warnings along the way.
 
 The [illustrated install guide](https://kreaton.github.io/WindowsApps/#install) shows each step, and also covers [other blockers](https://kreaton.github.io/WindowsApps/#blocked) such as Smart App Control, antivirus and work PCs.
+
+### Linux
+
+**[Download the AppImage](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270.AppImage)**, a single file for 64-bit Intel and AMD PCs that includes .NET. Make it executable and start it:
+
+```bash
+chmod +x Edit3270.AppImage
+./Edit3270.AppImage
+```
+
+Keep it in a folder you can write to, such as `~/Applications`, so it can update itself. Linux support is new: it has been tested on Ubuntu 24.04 and 26.04 with the Xfce window manager, and on 24.04 with the GNOME one, on virtual X11 screens only. If you try it on something else, please [report how it goes](https://github.com/kreaton/Edit3270/issues).
+
+### Updates
 
 **You only need to install it once: the app updates itself.** It checks for a newer version each time it starts, downloads it in the background and installs it when you close the app.
 
@@ -56,6 +71,8 @@ Not included: the HEX display, edit macros (REXX), a real split screen (F2 goes 
 ## Starting it from a command line
 
     Edit3270.exe [options] [file ... | folder]
+
+On Linux, use `./Edit3270.AppImage` instead of `Edit3270.exe`.
 
 | Option | |
 |---|---|
@@ -114,7 +131,7 @@ dotnet test Edit3270.Tests
 
 ### Releases
 
-Every push to `main` builds, tests and publishes the next version as a GitHub release (`.github/workflows/release.yml`, which runs `Edit3270/BuildRelease.ps1` with [Velopack](https://velopack.io)). To push without releasing, add `[skip ci]` to the commit message. To build an installer locally without publishing, run `Edit3270\BuildRelease.ps1 -LocalOnly`. It needs the vpk tool at the same version as the Velopack package:
+Every push to `main` builds, tests and publishes the next version for Windows and Linux as one GitHub release (`.github/workflows/release.yml`, which runs `Edit3270/BuildRelease.ps1` with [Velopack](https://velopack.io)). To push without releasing, add `[skip ci]` to the commit message. To build the packages locally without publishing, run `Edit3270\BuildRelease.ps1 -LocalOnly`. It needs the vpk tool at the same version as the Velopack package:
 
 ```powershell
 dotnet tool install -g vpk --version 1.3.39-g8d2844f

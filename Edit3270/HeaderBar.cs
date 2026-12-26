@@ -24,7 +24,12 @@ namespace Edit3270;
 public sealed class HeaderBar : Grid
 {
     public const double BarHeight = 40;
-    static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    // Drawn here, because the icon fonts of Windows don't exist on Linux
+    const string InfoIcon = "M 6.5,0.5 A 6,6 0 1 1 6.49,0.5 Z M 6.5,6 V 10 M 6.5,3 V 4",
+        MinimizeIcon = "M 0,5.5 H 10", MaximizeIcon = "M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z",
+        RestoreIcon = "M 0.5,2.5 H 7.5 V 9.5 H 0.5 Z M 2.5,2.5 V 0.5 H 9.5 V 7.5 H 7.5", CloseIcon = "M 0.5,0.5 L 9.5,9.5 M 9.5,0.5 L 0.5,9.5";
+
     static readonly IBrush Hover = B("#26FFFFFF"), Pressed = B("#40FFFFFF");
     readonly Host _host;
     readonly List<(RadioButton Button, Func<bool> IsOn)> _choices = [];
@@ -59,13 +64,13 @@ public sealed class HeaderBar : Grid
         Put(2, Group("Model",
             Model(2, 24, 80), Model(3, 32, 80), Model(4, 43, 80), Model(5, 27, 132)));
         Put(3, _title);
-        Put(4, Tool("\uE946", "About Edit 3270", () => About?.Invoke()));
+        Put(4, Tool(InfoIcon, "About Edit 3270", () => About?.Invoke()));
 
-        _maximize = Caption("\uE922", "Maximize", () => window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
+        _maximize = Caption(MaximizeIcon, "Maximize", () => window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
         Put(5, new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Children = { Caption("\uE921", "Minimize", () => window.WindowState = WindowState.Minimized), _maximize, Caption("\uE8BB", "Close", window.Close, close: true) }
+            Children = { Caption(MinimizeIcon, "Minimize", () => window.WindowState = WindowState.Minimized), _maximize, Caption(CloseIcon, "Close", window.Close, close: true) }
         });
         window.PropertyChanged += (_, e) => { if (e.Property == Window.WindowStateProperty) ShowMaximize(window.WindowState == WindowState.Maximized); };
         Refresh();
@@ -75,7 +80,7 @@ public sealed class HeaderBar : Grid
 
     void ShowMaximize(bool maximized)
     {
-        _maximize.Content = maximized ? "\uE923" : "\uE922";
+        _maximize.Content = Icon(maximized ? RestoreIcon : MaximizeIcon, 10);
         Label(_maximize, maximized ? "Restore" : "Maximize");
     }
 
@@ -108,19 +113,22 @@ public sealed class HeaderBar : Grid
         return b;
     }
 
-    static Button Tool(string glyph, string tip, Action click)
+    static Avalonia.Controls.Shapes.Path Icon(string outline, double size) =>
+        new() { Data = Geometry.Parse(outline), Stroke = Brushes.White, StrokeThickness = 1, Width = size, Height = size };
+
+    static Button Tool(string icon, string tip, Action click)
     {
-        var b = new Button { Content = glyph, FontFamily = Icons, FontSize = 14, Padding = new(10, 6), Margin = new(0, 0, 6, 0), Theme = Flat(typeof(Button), 6, Hover, Pressed) };
+        var b = new Button { Content = Icon(icon, 13), Padding = new(10, 7), Margin = new(0, 0, 6, 0), Theme = Flat(typeof(Button), 6, Hover, Pressed) };
         Prepare(b, tip);
         b.Click += (_, _) => click();
         return b;
     }
 
-    static Button Caption(string glyph, string tip, Action click, bool close = false)
+    static Button Caption(string icon, string tip, Action click, bool close = false)
     {
         var b = new Button
         {
-            Content = glyph, FontFamily = Icons, FontSize = 10, Width = 46, Height = BarHeight,
+            Content = Icon(icon, 10), Width = 46, Height = BarHeight,
             Theme = Flat(typeof(Button), 0, close ? B("#E81123") : Hover, close ? B("#F1707A") : Pressed)
         };
         Prepare(b, tip);
