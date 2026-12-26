@@ -24,15 +24,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: app, path: Edit3270/Releases/linux/*.AppImage }
   window:
-    strategy: { fail-fast: false, matrix: { wm: [xfwm4, mutter] } }
+    strategy: { fail-fast: false, matrix: { wm: [xfwm4, mutter], os: [ubuntu-24.04, ubuntu-26.04], exclude: [{ wm: mutter, os: ubuntu-26.04 }] } }
     needs: pack
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { name: app }
-      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb ${{ matrix.wm }} dbus-x11 xdotool imagemagick x11-utils > /dev/null
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb ${{ matrix.wm }} dbus-x11 xdotool xinput imagemagick x11-utils > /dev/null
       - run: bash .github/ui.sh Edit3270.AppImage ${{ matrix.wm }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "shots-${{ matrix.wm }}", path: shots }
+        with: { name: "shots-${{ matrix.wm }}-${{ matrix.os }}", path: shots }
