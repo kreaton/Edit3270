@@ -1,7 +1,7 @@
 using System.Text;
 namespace Edit3270.Core;
 
-public enum LineKind : byte { Data, Insert, Cols, Note, Mask }
+public enum LineKind : byte { Data, Insert, Cols, Note, Mask, Tabs }
 
 public sealed record Line(string Text, LineKind Kind = LineKind.Data)
 {
@@ -12,7 +12,9 @@ public sealed record Line(string Text, LineKind Kind = LineKind.Data)
     public string? Flag { get; init; }      // ==CHG> or ==ERR>
     public string? Pending { get; init; }   // line command waiting for its partner
     public string? Eol { get; init; }       // only when it differs from the file's usual ending
-    public Line Copy() => new(Text) { Eol = Eol };
+    /// <summary>With TABS ON X'09': the text as shown when it was read, and the same text with its tab characters. Stale once Text differs from Shown.</summary>
+    public (string Shown, string Raw)? Tabbed { get; init; }
+    public Line Copy() => new(Text) { Eol = Eol, Tabbed = Tabbed };
 }
 
 /// <summary>Reads and writes text while keeping encoding, BOM and line endings as they were.</summary>

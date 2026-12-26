@@ -13,7 +13,7 @@ HOW IT WORKS
 
 KEYBOARD
   Enter             Send the screen
-  Tab / Shift+Tab   Next / previous field
+  Tab / Shift+Tab   Next / previous tab stop or field
   Shift+Enter       First field on the next line (New Line)
   Home / End        Command line / end of text in the field
   Insert            Insert mode on or off (^ shows in the status row)
@@ -40,6 +40,7 @@ LINE COMMANDS - type over the line number, then press Enter
   TF  TF60          Reflow the paragraph (column 72, or 60)
   COLS              Column ruler        /  Make this the top line
   MASK              Show the mask: what new lines start with
+  TABS              Show the tab stops: - stops here, * stops one further
   .ABC              Give the line a label
 
 ISPF COMMANDS
@@ -55,6 +56,9 @@ ISPF COMMANDS
   RESET             Clear hidden lines, flags and pending commands
                     RESET LABEL clears labels
   MASK              Show the mask line and type over it. MASK OFF clears it
+  TABS              Show the tabs line. TABS 4 stops every 4 columns,
+                    TABS 8 12 40 at those columns. TABS OFF clears them
+  TABS ON X'09'     Line up tab characters, and save them as tabs
   LOCATE 120        or LOCATE .ABC
   SORT 1 10 D       Columns, A or D, X or NX, labels
   CUT  PASTE        With C/CC or M/MM lines, and A or B

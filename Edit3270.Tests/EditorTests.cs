@@ -93,6 +93,15 @@ public class EditorTests
         t.Cmd("RESET"); Assert.DoesNotContain("MM", t.Screen);
     }
 
+    [Theory]
+    [InlineData("m", "a")] [InlineData("a", "c")]
+    public void DeletingOneEndOfACopyOrMoveIsReported(string deleted, string kept)
+    {
+        var t = new Term("a\nb\nc\nd\ne").Line(1, "dd").Line(2, deleted).Line(3, "dd").Line(5, kept).Enter();
+        Assert.Equal("d\ne", t.Text); Assert.Contains("was deleted", t.Screen);
+        Assert.Equal("a\nb\nc\nd\ne", t.Cmd("UNDO").Text);
+    }
+
     [Fact]
     public void BadLineCommandReportsAndKeepsText()
     {
@@ -340,6 +349,96 @@ public class EditorTests
         t.Key(Aid.PF11); Assert.Equal("a\nb", t.Text);
     }
 
+    // ---- TABS ----
+
+    static Term At(Term t, int line, int col) => t.Data(line, col, "");
+
+    [Fact]
+    public void TabKeyFollowsTheStopsThenLeavesTheLine()
+    {
+        var t = At(new Term("a\nb").Cmd("TABS 8 12"), 1, 0);
+        t.S.Tab(); Assert.Equal(8 + 7, t.S.Col); t.S.Tab(); Assert.Equal(8 + 11, t.S.Col);
+        t.S.BackTab(); Assert.Equal(8 + 7, t.S.Col); t.S.BackTab(); Assert.Equal(8, t.S.Col);
+        t.S.Tab(); t.S.Tab(); int row = t.S.Row; t.S.Tab(); Assert.Equal((row + 1, 1), (t.S.Row, t.S.Col));
+        At(t.Cmd("TABS OFF"), 1, 0).S.Tab(); Assert.Equal(1, t.S.Col);
+    }
+
+    [Fact]
+    public void TabsLineIsTypedOverAndIsNotPartOfTheFile()
+    {
+        var t = new Term("a\nb").Line(1, "tabs").Enter(); t.S.TypeText("  -  *"); t.Enter();
+        Assert.Contains("=TABS>   -  *", t.Screen); Assert.Equal("a\nb", t.Text); Assert.False(t.E.Dirty);
+        At(t, 1, 0).S.Tab(); Assert.Equal(8 + 2, t.S.Col); t.S.Tab(); Assert.Equal(8 + 6, t.S.Col);      // - stops here, * one further
+        t.Cmd("RESET"); Assert.DoesNotContain("=TABS>", t.Screen);
+        At(t, 1, 0).S.Tab(); Assert.Equal(8 + 2, t.S.Col);
+    }
+
+    [Fact] public void TabStopsFollowSidewaysScrolling() { var t = At(new Term(new string('x', 200)).Cmd("TABS 8 50").Cmd("RIGHT 40"), 1, 0); t.S.Tab(); Assert.Equal(8 + 9, t.S.Col); }
+
+    /// <summary>Opens a file holding the text, runs the steps, saves, and returns what is on disk.</summary>
+    static string OnDisk(string text, Action<Term> steps)
+    {
+        var p = Temp(text); var t = new Term("", p); steps(t); t.Cmd("SAVE"); return File.ReadAllText(p);
+    }
+    const string OnTab = "TABS ON X'09'";
+
+    [Fact]
+    public void TabCharactersLineUpAndAreSavedUnchanged()
+    {
+        string raw = "a\tb\n\t\tc\n    \td\n        e\n \t \tf\t\n";
+        var t = new Term("", Temp(raw)).Cmd(OnTab);
+        Assert.Equal("a       b", t.E.Data.First().Text); Assert.False(t.E.Dirty);
+        Assert.Equal(raw, OnDisk(raw, x => x.Cmd(OnTab)));
+        Assert.Equal(raw, OnDisk(raw, x => x.Cmd(OnTab).Cmd("TABS 4").Cmd("TABS 3 9")));
+        Assert.Equal(raw.TrimEnd('\n'), t.Cmd("TABS OFF").Text);
+    }
+
+    [Theory]
+    [InlineData("a\tb\n", "z\tb\n", 0)] [InlineData("\ta\tb\n", "\tz\tb\n", 8)] [InlineData("        a\n", "        z\n", 8)] [InlineData("a\tb\tc\n", "a  z\tb\tc\n", 3)]
+    public void EditedLinesKeepTheirOtherTabs(string raw, string want, int col)
+    {
+        // the last case types into the blanks a tab made: what is left of them is a tab again
+        Assert.Equal(want, OnDisk(raw, t => t.Cmd(OnTab).Data(1, col, "z").Enter()));
+    }
+
+    [Fact] public void NewLinesAreIndentedWithTabs() => Assert.Equal("\ta\n\t\tnew x\n", OnDisk("\ta\n", t => { t.Cmd(OnTab).Line(1, "i").Enter(); t.S.Tab(); t.S.TypeText("new x"); t.Enter(); t.Enter(); }));
+
+    [Fact]
+    public void UndoAcrossSwitchingTabsKeepsTheTabs()
+    {
+        string raw = "\ta\n        b\n";
+        Assert.Equal(raw, OnDisk(raw, t => t.Data(1, 3, "q").Enter().Cmd(OnTab).Cmd("UNDO")));
+        Assert.Equal(raw, OnDisk(raw, t => t.Cmd(OnTab).Data(1, 9, "q").Enter().Cmd("TABS OFF").Cmd("UNDO")));
+        Assert.Equal(raw, OnDisk(raw, t => t.Cmd(OnTab).Cmd("EXPAND").Cmd("UNDO")));
+        Assert.Equal("        a\n        b\n", OnDisk(raw, t => t.Cmd(OnTab).Cmd("EXPAND")));
+    }
+
+    [Fact]
+    public void CutAndPasteKeepTabs()
+    {
+        Assert.Equal("a\tb\na\tb\n", OnDisk("a\tb\n", t => t.Cmd(OnTab).Line(1, "c").Cmd("CUT").Line(1, "a").Cmd("PASTE")));
+        Assert.Equal("a\tb\na\tb\n", OnDisk("a\tb\n", t => t.Cmd(OnTab).Line(1, "r").Enter()));
+    }
+
+    /// <summary>Whatever is typed over a tabbed file, the saved bytes must show exactly what was on the screen.</summary>
+    [Fact]
+    public void SavedTabsAlwaysShowWhatWasOnTheScreen()
+    {
+        for (int seed = 0; seed < 60; seed++)
+        {
+            var rnd = new Random(seed);
+            string raw = string.Concat(Enumerable.Range(0, 8).Select(_ => string.Concat(Enumerable.Range(0, 12).Select(_ => "\t  ab"[rnd.Next(5)])).TrimEnd() + "x\n"));
+            string set = new[] { "TABS 8", "TABS 4", "TABS 3 9 20" }[seed % 3], seen = "";
+            string disk = OnDisk(raw, t =>
+            {
+                t.Cmd(set).Cmd(OnTab);
+                for (int k = 0; k < 6; k++) { t.S.InsertMode = rnd.Next(2) == 0; t.Data(rnd.Next(1, 9), rnd.Next(30), new[] { "q", "  ", "zz " }[rnd.Next(3)]).Enter(); }
+                t.S.InsertMode = false; seen = t.Text;
+            });
+            Assert.Equal(seen, new Term("", Temp(disk)).Cmd(set).Cmd(OnTab).Text);
+        }
+    }
+
     // ---- hidden groups and samples ----
 
     [Fact]
@@ -407,8 +506,8 @@ public class EditorTests
     [Fact]
     public void RandomUseNeverCrashesAndUndoReturnsToStart()
     {
-        string[] prim = ["", "F e", "RFIND", "C e E ALL", "C line L", "EXCLUDE 3 ALL", "RESET", "SORT", "DOWN 5", "UP MAX", "DOWN MAX", "FLIP", "UNDO", "REDO", "COLS", "MASK", "MASK OFF", "XEDIT", "ISPF", "CUT", "PASTE", "L 5", "BOUNDS 2 6", "BOUNDS", "PROFILE", "MODEL 2", "MODEL 5", "LEFT", "RIGHT", "?", "=", "n 3", "del 2", "i foo", "C/l/x/ * *", "ALL /1/", "ALL", "top", "zz", "'", "F", "DELETE ALL X", "F R'(' ALL"];
-        string[] pre = ["d", "dd", "i", "i3", "c", "cc", "m", "mm", "a", "b", "r2", "x", "xx", "s", "f1", "l2", "ts", "tf20", ">", "<<", "o", "oo", "cols", ".a", "/", "mask", "9d", "\"\"", "d*", "((", "p", "?"];
+        string[] prim = ["", "F e", "RFIND", "C e E ALL", "C line L", "EXCLUDE 3 ALL", "RESET", "SORT", "DOWN 5", "UP MAX", "DOWN MAX", "FLIP", "UNDO", "REDO", "COLS", "MASK", "MASK OFF", "TABS", "TABS 4", "TABS 3 9", "TABS ON X'09'", "TABS OFF", "C n X'09' ALL", "EXPAND", "XEDIT", "ISPF", "CUT", "PASTE", "L 5", "BOUNDS 2 6", "BOUNDS", "PROFILE", "MODEL 2", "MODEL 5", "LEFT", "RIGHT", "?", "=", "n 3", "del 2", "i foo", "C/l/x/ * *", "ALL /1/", "ALL", "top", "zz", "'", "F", "DELETE ALL X", "F R'(' ALL"];
+        string[] pre = ["d", "dd", "i", "i3", "c", "cc", "m", "mm", "a", "b", "r2", "x", "xx", "s", "f1", "l2", "ts", "tf20", ">", "<<", "o", "oo", "cols", ".a", "/", "mask", "tabs", "9d", "\"\"", "d*", "((", "p", "?"];
         for (int seed = 0; seed < 150; seed++)
         {
             var rnd = new Random(seed); var t = new Term(N(rnd.Next(0, 60))); string start = t.Text;

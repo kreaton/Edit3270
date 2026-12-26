@@ -45,7 +45,7 @@ line commands run, then the command line.
 |---|---|
 | Send the screen | Enter |
 | Go to the command line | Home |
-| Go to the next / previous field | Tab / Shift+Tab |
+| Go to the next / previous field, or [tab stop](#12-tabs) | Tab / Shift+Tab |
 | Go to the start of the next line | Shift+Enter |
 | Insert characters instead of typing over | Insert (`^` shows at the bottom) |
 | Erase the rest of the field | Ctrl+Delete |
@@ -388,24 +388,51 @@ F12 brings back your previous commands, one at a time.
 
 ## 12. Tabs
 
-The Tab key moves between fields, as on a real terminal, so it does not type a
-tab. Tab characters that are already in a file are kept, and shown as `»`. Each
-takes **one column** on the screen, so text after a tab does not line up the way
-it does in other editors.
+**Make the Tab key stop at columns.** Normally Tab moves to the next field. With
+tab stops set, it first moves along the line from stop to stop, and leaves the
+line after the last one. Shift+Tab goes back.
 
 | To do this | Type |
 |---|---|
-| Find a tab | `F X'09'` |
-| Turn tabs into blanks, every 4 columns | `EXPAND 4` (`EXPAND` alone means 8) |
+| Stop every 4 columns (5, 9, 13...) | `TABS 4` |
+| Stop at columns 8, 12 and 40 | `TABS 8 12 40` |
+| Show the stops and type over them | `TABS`, or `tabs` over a line number |
+| Take the `=TABS>` line off the screen | `RESET` (the stops stay) |
+| Remove the stops | `TABS OFF` |
+
+For COBOL, `TABS 8 12` is a good start. On the `=TABS>` line, `-` makes a stop in
+its own column. `*` makes one in the column *after* it, as in ISPF.
+
+The stops belong to the open file and are not remembered after you close it.
+
+**Work on a file that has tab characters in it.** Such a file is shown with a `»`
+for each tab, one column wide, so the text does not line up. Type:
+
+    TABS ON X'09'
+
+Now the tabs are shown as blanks up to the next stop (every 8 columns, unless you
+have set other stops). You edit as usual, and the tabs are written back as tabs
+when you save:
+
+- **Lines you do not change** are saved exactly as they were.
+- **Lines you change** keep each tab that still has blanks in front of its stop.
+  If you insert text so that things move, the tabs in the moved part become
+  blanks. What you see on the screen is always what the saved file shows.
+- **New lines** are indented with tabs.
+
+`TABS OFF` shows the `»` characters again. The file is the same either way.
+
+| To do this | Type |
+|---|---|
+| Find a tab | `F X'09'` (after `TABS OFF`) |
+| Turn all tabs into blanks for good | `EXPAND` after `TABS ON X'09'`, or `EXPAND 4` for every 4 columns |
 | Turn 4 blanks into a tab | `C '    ' X'09' ALL` |
-| Turn tabs into commas | `C X'09' ',' ALL` |
+| Turn tabs into commas | `C X'09' ',' ALL` (after `TABS OFF`) |
 | Put in one tab | type a character you do not use elsewhere, such as `~`, then `C '~' X'09' ALL` |
 
-`EXPAND` changes the file. If it must keep its tabs, as a makefile must, do not
-use it. The "4 blanks" recipe replaces *every* run of four blanks, not only
-indents.
-
-The ISPF `TABS` line is not supported.
+`EXPAND` changes the file. If it must keep its tabs, as a makefile must, use
+`TABS ON X'09'` instead. The "4 blanks" recipe replaces *every* run of four
+blanks, not only indents.
 
 ## 13. Encodings and line endings
 
@@ -501,9 +528,10 @@ line.
 | `Block command incomplete` | Only one `dd`, `cc`... was found | Type the other one, or `RESET` |
 | `MOVE/COPY is pending` | Source or destination is missing | Type the other one, or `RESET` |
 | `Mark the place with A or B` | `PASTE` or `COPY` needs a place | Type `a` or `b` over a line number |
+| `Copy or move line was deleted` | Another line command removed one end of it | Ctrl+Z, then do one at a time |
 | `Invalid operand ... - use quotes` | The text has blanks in it | Put it in quotes |
 | `Changed on disk - repeat SAVE` | Another program changed the file | Enter to overwrite, or `CANCEL` |
-| `File has tabs - see EXPAND` | Only for your information | See [Tabs](#12-tabs) |
+| `File has tabs - see TABS and EXPAND` | Only for your information | See [Tabs](#12-tabs) |
 | Lines seem to be missing | They are hidden | `RESET` (ISPF) or `ALL` (XEDIT) |
 | Changes stop at some column | `BOUNDS` is on | `BOUNDS` alone removes it |
 | New lines already have text in them | A mask is in use | `MASK OFF` |
@@ -534,6 +562,7 @@ They are there to be edited. To run them you need a z/OS system.
 | Rename a field everywhere | `C WS-AMOUNT WS-LINE-AMOUNT ALL WORD` |
 | Remove the debug lines | `X DEBUG ALL`, then `DELETE ALL X` |
 | Hide two divisions, then show one | `xx`..`xx` twice, then `s` on one of them |
+| Move between the COBOL areas | `TABS 8 12`, then press Tab on a line |
 | Check the columns | `COLS`. Code belongs in columns 8 to 72 |
 
 Type `RESET` between the exercises.
