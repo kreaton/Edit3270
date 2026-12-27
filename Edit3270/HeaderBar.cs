@@ -24,7 +24,8 @@ namespace Edit3270;
 /// </summary>
 public sealed class HeaderBar : Grid
 {
-    public const double BarHeight = 40;
+    /// <summary>On a Mac the height of a normal title bar, so its window buttons are in the middle of it.</summary>
+    public static readonly double BarHeight = OperatingSystem.IsMacOS() ? 28 : 40;
 
     // Drawn here, because the icon fonts of Windows don't exist on Linux
     const string InfoIcon = "M 6.5,0.5 A 6,6 0 1 1 6.49,0.5 Z M 6.5,6 V 10 M 6.5,3 V 4",
