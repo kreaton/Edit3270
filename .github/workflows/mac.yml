@@ -49,16 +49,9 @@ jobs:
           sleep 10
           pgrep -x Edit3270
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Edit3270-mac-${{ matrix.arch }}
           path: |
             Edit3270/Releases/osx-${{ matrix.arch }}/*.zip
             Edit3270/Releases/osx-${{ matrix.arch }}/*.pkg
-
-      # TEMPORARY: tries the window
-      - run: bash .github/mac-ui.sh
-        if: always()
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "shots-${{ matrix.arch }}", path: shots }

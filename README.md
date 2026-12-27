@@ -115,7 +115,7 @@ The app is built with Avalonia on .NET 10. Installs and updates use Velopack.
 | `Edit3270/Updater.cs` | Background download and install on exit |
 | `Edit3270.Tests` | xUnit tests that drive the editor through its screen, like a terminal user |
 | `samples/` | The sample files, installed with the app |
-| `tools/make_icon.py` | Draws `Edit3270/Assets/app.ico` (Python with Pillow) |
+| `tools/make_icon.py` | Draws `app.ico` and `app.icns` in `Edit3270/Assets/` (Python with Pillow) |
 
 ### Build and run
 
@@ -136,6 +136,8 @@ Every push to `main` builds, tests and publishes the next version for Windows an
 ```powershell
 dotnet tool install -g vpk --version 1.3.39-g8d2844f
 ```
+
+There is also a Mac version, which is built but not released yet. GitHub builds it for Apple and Intel processors (`.github/workflows/mac.yml`, which runs `Edit3270/BuildMac.sh`) and keeps the packages with the run.
 
 The repository must stay public, because the update check reads its releases without logging in.
 
