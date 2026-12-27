@@ -6,3 +6,4 @@ publish/
 publish-linux/
 Releases/
 TestResults/
+publish-osx-*/

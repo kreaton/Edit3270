@@ -4,7 +4,7 @@ using Edit3270.Core;
 
 namespace Edit3270;
 
-/// <summary>Remembered between runs, in %APPDATA%\Edit3270\settings.json, or ~/.config/Edit3270/settings.json on Linux.</summary>
+/// <summary>Remembered between runs, in %APPDATA%\Edit3270\settings.json, ~/.config/Edit3270 on Linux or ~/Library/Application Support/Edit3270 on a Mac.</summary>
 public sealed class Settings
 {
     // Not %LOCALAPPDATA%\Edit3270: that is the install folder, which uninstalling removes.

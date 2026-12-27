@@ -16,14 +16,15 @@ public sealed class MainWindow : Window
     // The window follows the screen size, at the text size it had before
     double _textSize = TerminalView.TextSizeFor(new Size(960, 770), 32, 80);
     (int Rows, int Cols) _fittedTo;
-    Size _fitted;
+    Size _fitted, _beforeFit;
 
     public MainWindow()
     {
         Title = "Edit 3270";
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Edit3270/Assets/app.ico")));
         MinWidth = 640; MinHeight = 400;
-        WindowDecorations = WindowDecorations.BorderOnly;        // HeaderBar is the title bar
+        // HeaderBar is the title bar. A Mac window keeps its own buttons, drawn on top of it.
+        WindowDecorations = OperatingSystem.IsMacOS() ? WindowDecorations.Full : WindowDecorations.BorderOnly;
         ExtendClientAreaToDecorationsHint = true; ExtendClientAreaTitleBarHeightHint = HeaderBar.BarHeight;
         Background = Brushes.Black;
         var settings = Settings.Load(Settings.DefaultPath);
@@ -44,7 +45,7 @@ public sealed class MainWindow : Window
         Content = root;
         Fit();
         bar.Switched += () => { term.InvalidateVisual(); ScreenChanged(); };
-        bar.About += async () => { await new AboutWindow(this).ShowDialog(this); term.Focus(); };
+        bar.About += ShowAbout;
         term.StateChanged += () =>
         {
             bar.Refresh();
@@ -53,7 +54,12 @@ public sealed class MainWindow : Window
         };
         Opened += (_, _) => { KeepOnScreen(ClientSize); term.Focus(); };
         // A size chosen while the window was maximized: fit once it is back to normal and has been laid out
-        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) Dispatcher.UIThread.Post(Fit, DispatcherPriority.Background); };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property != WindowStateProperty) return;
+            bool wasFullScreen = e.GetOldValue<WindowState>() == WindowState.FullScreen;
+            Dispatcher.UIThread.Post(() => { if (wasFullScreen) KeepFit(); Fit(); }, DispatcherPriority.Background);
+        };
         Closing += (_, e) =>
         {
             _host.Run("NOP");                    // count anything typed but not yet sent
@@ -65,6 +71,13 @@ public sealed class MainWindow : Window
             term.Notice = "Unsaved changes - close window again to discard";
             term.InvalidateVisual();
         };
+    }
+
+    public async void ShowAbout()
+    {
+        if (OwnedWindows.Count > 0) return;      // the menu of a Mac still works while About is open
+        await new AboutWindow(this).ShowDialog(this);
+        _term.Focus();
     }
 
     (Look, int, int) Now => (_host.Look, _host.Screen.Rows, _host.Screen.Cols);
@@ -105,9 +118,18 @@ public sealed class MainWindow : Window
         }
         area = TerminalView.AreaFor(size, grid.Rows, grid.Cols);
         _fittedTo = grid;
+        _beforeFit = ClientSize;
         _fitted = new Size(Math.Max(area.Width, MinWidth), Math.Max(area.Height, MinHeight - HeaderBar.BarHeight));
         Width = _fitted.Width; Height = _fitted.Height + HeaderBar.BarHeight;
         if (IsVisible) KeepOnScreen(new Size(Width, Height));
+    }
+
+    /// <summary>macOS 26 leaves full screen with the size the window had before the last fit. This puts the fitted size back.</summary>
+    void KeepFit()
+    {
+        if (!OperatingSystem.IsMacOS() || WindowState != WindowState.Normal) return;
+        if (Math.Abs(ClientSize.Width - _beforeFit.Width) > 2 || Math.Abs(ClientSize.Height - _beforeFit.Height) > 2) return;
+        Width = _fitted.Width; Height = _fitted.Height + HeaderBar.BarHeight;
     }
 
     /// <summary>Moves the window only as far as needed to show all of it.</summary>

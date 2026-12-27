@@ -25,6 +25,10 @@ static class Program
         if (Path.GetFullPath(Environment.CurrentDirectory).StartsWith(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))!, StringComparison.OrdinalIgnoreCase) && Updater.IsInstalled)
             Environment.CurrentDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
+        // Finder and the Dock start an app in the root folder
+        if (OperatingSystem.IsMacOS() && Environment.CurrentDirectory == "/")
+            Environment.CurrentDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
