@@ -16,7 +16,7 @@ public sealed class MainWindow : Window
     // The window follows the screen size, at the text size it had before
     double _textSize = TerminalView.TextSizeFor(new Size(960, 770), 32, 80);
     (int Rows, int Cols) _fittedTo;
-    Size _fitted;
+    Size _fitted, _beforeFit;
 
     public MainWindow()
     {
@@ -54,7 +54,12 @@ public sealed class MainWindow : Window
         };
         Opened += (_, _) => { KeepOnScreen(ClientSize); term.Focus(); };
         // A size chosen while the window was maximized: fit once it is back to normal and has been laid out
-        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) Dispatcher.UIThread.Post(Fit, DispatcherPriority.Background); };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property != WindowStateProperty) return;
+            bool wasFullScreen = e.GetOldValue<WindowState>() == WindowState.FullScreen;
+            Dispatcher.UIThread.Post(() => { if (wasFullScreen) KeepFit(); Fit(); }, DispatcherPriority.Background);
+        };
         Closing += (_, e) =>
         {
             _host.Run("NOP");                    // count anything typed but not yet sent
@@ -113,9 +118,18 @@ public sealed class MainWindow : Window
         }
         area = TerminalView.AreaFor(size, grid.Rows, grid.Cols);
         _fittedTo = grid;
+        _beforeFit = ClientSize;
         _fitted = new Size(Math.Max(area.Width, MinWidth), Math.Max(area.Height, MinHeight - HeaderBar.BarHeight));
         Width = _fitted.Width; Height = _fitted.Height + HeaderBar.BarHeight;
         if (IsVisible) KeepOnScreen(new Size(Width, Height));
+    }
+
+    /// <summary>macOS 26 leaves full screen with the size the window had before the last fit. This puts the fitted size back.</summary>
+    void KeepFit()
+    {
+        if (!OperatingSystem.IsMacOS() || WindowState != WindowState.Normal) return;
+        if (Math.Abs(ClientSize.Width - _beforeFit.Width) > 2 || Math.Abs(ClientSize.Height - _beforeFit.Height) > 2) return;
+        Width = _fitted.Width; Height = _fitted.Height + HeaderBar.BarHeight;
     }
 
     /// <summary>Moves the window only as far as needed to show all of it.</summary>
