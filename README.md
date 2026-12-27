@@ -9,7 +9,9 @@
 
 ⭐ If Edit 3270 earns a place on your machine, [star it on GitHub](https://github.com/kreaton/Edit3270) — it's free, made by one developer, and stars are how other people find it. I'd also be grateful if you <a href="https://www.buymeacoffee.com/phejndorf"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black" alt="buy me a coffee ☕" align="top"></a> to show your appreciation.
 
-⬇️ **[Download for Windows](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** · **Download for Mac: [Apple processor](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-osx-arm64-Setup.pkg), [Intel](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-osx-x64-Setup.pkg)** · **[Download for Linux](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270.AppImage)** · [How to install](#install) · [HOWTO guide](HOWTO.md)
+⬇️ **[Download for Windows](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** · **Download for Mac: [Apple processor](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-osx-arm64-Setup.pkg), [Intel](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-osx-x64-Setup.pkg)** · **[Download for Linux](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270.AppImage)** · [How to install](#install) · [Build it yourself](#build-it-yourself) · [HOWTO guide](HOWTO.md)
+
+⚠️ **The downloads are not code-signed. Read the [security warning](#install) before you install.**
 
 **The mainframe editors, for the files on your PC.**
 
@@ -19,7 +21,18 @@ A text editor that looks and works like ISPF/PDF Edit on an IBM 3270 terminal, a
 
 ## Install
 
-The installers for Windows and Mac **aren't code-signed**: that takes a paid certificate for each system. So both systems warn you, or stop the app the first time. That doesn't mean anything was found in it. Only go past such a warning for a file you downloaded from this page. You can also read the source here and build it yourself.
+> [!CAUTION]
+> ## ⚠️ Security warning: installing unsigned programs is a risk
+>
+> **A program you install can do anything you can do on your computer**: read, change or delete your files, and send them to others. Your system's warnings are there to protect you. Don't make a habit of clicking past them.
+>
+> **These downloads are not code-signed.** Windows, macOS and Linux can't confirm who made them or that nobody has changed them. The warnings you will see are the same ones you would get for a harmful program.
+>
+> - **Only download from [this project's releases](https://github.com/kreaton/Edit3270/releases/latest)**, never from another site, an email or a message.
+> - **Check the file.** The release page shows a **sha256** value next to each file. Compare it with your copy: `Get-FileHash <file>` in PowerShell, `shasum -a 256 <file>` on a Mac, `sha256sum <file>` on Linux. If they differ, delete the file.
+> - **Never turn off** SmartScreen, Gatekeeper or your antivirus to install this or any other program.
+> - **On a work computer**, ask your IT department first.
+> - **If you're in doubt, don't install it.** You can read the source code and [build it yourself](#build-it-yourself) instead.
 
 ### Windows
 
@@ -68,9 +81,33 @@ You only need the last line the next time. Without a terminal: right-click the f
 
 It has to stay in a folder you can write to, so it can update itself. Linux support is new: it has been tested on Ubuntu 24.04 and 26.04 with the Xfce window manager, and on 24.04 with the GNOME one, on virtual X11 screens only. If you try it on something else, please [report how it goes](https://github.com/kreaton/Edit3270/issues).
 
+### Build it yourself
+
+You don't have to trust the finished downloads. All the source code is here, so you can read it and build the program on your own computer. You need [Git](https://git-scm.com/downloads) and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The commands are the same on Windows, Mac and Linux:
+
+```bash
+git clone https://github.com/kreaton/Edit3270.git
+cd Edit3270
+dotnet publish Edit3270 -c Release -o app
+```
+
+Then start it. On Windows:
+
+```powershell
+.\app\Edit3270.exe
+```
+
+On a Mac or Linux:
+
+```bash
+./app/Edit3270
+```
+
+The build downloads the libraries listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) from nuget.org. A copy you built doesn't update itself: run `git pull` and the `dotnet publish` line again to get a newer version.
+
 ### Updates
 
-**You only need to install it once: the app updates itself.** It checks for a newer version each time it starts, downloads it in the background and installs it when you close the app.
+**You only need to install it once: the installed app updates itself.** It checks for a newer version each time it starts, downloads it in the background and installs it when you close the app.
 
 ## Five things to know
 
