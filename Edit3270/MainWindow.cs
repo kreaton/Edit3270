@@ -23,7 +23,8 @@ public sealed class MainWindow : Window
         Title = "Edit 3270";
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Edit3270/Assets/app.ico")));
         MinWidth = 640; MinHeight = 400;
-        WindowDecorations = WindowDecorations.BorderOnly;        // HeaderBar is the title bar
+        // HeaderBar is the title bar. A Mac window keeps its own buttons, drawn on top of it.
+        WindowDecorations = OperatingSystem.IsMacOS() ? WindowDecorations.Full : WindowDecorations.BorderOnly;
         ExtendClientAreaToDecorationsHint = true; ExtendClientAreaTitleBarHeightHint = HeaderBar.BarHeight;
         Background = Brushes.Black;
         var settings = Settings.Load(Settings.DefaultPath);
@@ -44,7 +45,7 @@ public sealed class MainWindow : Window
         Content = root;
         Fit();
         bar.Switched += () => { term.InvalidateVisual(); ScreenChanged(); };
-        bar.About += async () => { await new AboutWindow(this).ShowDialog(this); term.Focus(); };
+        bar.About += ShowAbout;
         term.StateChanged += () =>
         {
             bar.Refresh();
@@ -65,6 +66,13 @@ public sealed class MainWindow : Window
             term.Notice = "Unsaved changes - close window again to discard";
             term.InvalidateVisual();
         };
+    }
+
+    public async void ShowAbout()
+    {
+        if (OwnedWindows.Count > 0) return;      // the menu of a Mac still works while About is open
+        await new AboutWindow(this).ShowDialog(this);
+        _term.Focus();
     }
 
     (Look, int, int) Now => (_host.Look, _host.Screen.Rows, _host.Screen.Cols);

@@ -1,6 +1,6 @@
 """Draws the Edit 3270 icon: a dark terminal screen with "32" in green and "70" in turquoise, in the
-IBM 3270 font that comes with the app. Writes Edit3270/Assets/app.ico (every Windows size) and
-tools/app-512.png. Needs Python with Pillow:  python tools/make_icon.py"""
+IBM 3270 font that comes with the app. Writes Edit3270/Assets/app.ico (every Windows size),
+Edit3270/Assets/app.icns (for the Mac, with the wider margin icons have there) and tools/app-512.png. Needs Python with Pillow:  python tools/make_icon.py"""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -28,4 +28,7 @@ if __name__ == "__main__":
     frames = [master.resize((n, n), Image.LANCZOS) for n in sizes]
     frames[-1].save(ROOT / "Edit3270" / "Assets" / "app.ico", sizes=[(n, n) for n in sizes],
                     append_images=frames[:-1])
-    print("Wrote app.ico and tools/app-512.png")
+    mac = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    mac.paste(master.resize((880, 880), Image.LANCZOS), (72, 72))
+    mac.save(ROOT / "Edit3270" / "Assets" / "app.icns")
+    print("Wrote app.ico, app.icns and tools/app-512.png")

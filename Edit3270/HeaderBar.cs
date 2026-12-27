@@ -19,6 +19,7 @@ namespace Edit3270;
 
 /// <summary>
 /// Our own title bar: the colors and screen sizes, the open file, About and the window buttons on one bar.
+/// On a Mac the system draws its own window buttons over the left end.
 /// Nothing on it takes the keyboard focus, so typing always goes to the terminal.
 /// </summary>
 public sealed class HeaderBar : Grid
@@ -34,7 +35,6 @@ public sealed class HeaderBar : Grid
     readonly Host _host;
     readonly List<(RadioButton Button, Func<bool> IsOn)> _choices = [];
     readonly TextBlock _title = new() { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new(14, 0) };
-    readonly Button _maximize;
 
     /// <summary>Raised after a click has changed the look or the size of the screen.</summary>
     public event Action? Switched;
@@ -54,7 +54,7 @@ public sealed class HeaderBar : Grid
         Avalonia.Controls.Documents.TextElement.SetFontSize(this, 13);
         WindowDecorationProperties.SetElementRole(this, WindowDecorationsElementRole.TitleBar);   // drag, double-click and the window menu
 
-        var icon = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Edit3270/Assets/app-256.png"))), Width = 20, Height = 20, Margin = new(12, 0, 8, 0) };
+        var icon = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Edit3270/Assets/app-256.png"))), Width = 20, Height = 20, Margin = new(LeftEdge(window), 0, 8, 0) };
         RenderOptions.SetBitmapInterpolationMode(icon, BitmapInterpolationMode.HighQuality);
         Put(0, icon);
         Put(1, Group("",
@@ -66,22 +66,30 @@ public sealed class HeaderBar : Grid
         Put(3, _title);
         Put(4, Tool(InfoIcon, "About Edit 3270", () => About?.Invoke()));
 
-        _maximize = Caption(MaximizeIcon, "Maximize", () => window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
-        Put(5, new StackPanel
+        if (OperatingSystem.IsMacOS())
+            window.PropertyChanged += (_, e) => { if (e.Property == Window.WindowStateProperty) icon.Margin = new(LeftEdge(window), 0, 8, 0); };
+        else
         {
-            Orientation = Orientation.Horizontal,
-            Children = { Caption(MinimizeIcon, "Minimize", () => window.WindowState = WindowState.Minimized), _maximize, Caption(CloseIcon, "Close", window.Close, close: true) }
-        });
-        window.PropertyChanged += (_, e) => { if (e.Property == Window.WindowStateProperty) ShowMaximize(window.WindowState == WindowState.Maximized); };
+            Button maximize = Caption(MaximizeIcon, "Maximize", () => window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
+            Put(5, new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children = { Caption(MinimizeIcon, "Minimize", () => window.WindowState = WindowState.Minimized), maximize, Caption(CloseIcon, "Close", window.Close, close: true) }
+            });
+            window.PropertyChanged += (_, e) => { if (e.Property == Window.WindowStateProperty) ShowMaximize(maximize, window.WindowState == WindowState.Maximized); };
+        }
         Refresh();
     }
 
     void Put(int column, Control c) { SetColumn(c, column); Children.Add(c); }
 
-    void ShowMaximize(bool maximized)
+    /// <summary>Room for the close, minimize and zoom buttons of a Mac window, which are gone in full screen.</summary>
+    static double LeftEdge(Window window) => OperatingSystem.IsMacOS() && window.WindowState != WindowState.FullScreen ? 80 : 12;
+
+    static void ShowMaximize(Button button, bool maximized)
     {
-        _maximize.Content = Icon(maximized ? RestoreIcon : MaximizeIcon, 10);
-        Label(_maximize, maximized ? "Restore" : "Maximize");
+        button.Content = Icon(maximized ? RestoreIcon : MaximizeIcon, 10);
+        Label(button, maximized ? "Restore" : "Maximize");
     }
 
     /// <summary>Shows what is on now: the commands COLOR and MODEL change it too, and MODEL can set a size of its own.</summary>

@@ -51,6 +51,13 @@ line commands run, then the command line.
 | Erase the rest of the field | Ctrl+Delete |
 | Undo / redo | Ctrl+Z / Ctrl+Y |
 
+**On a Mac** you can use Cmd wherever this guide says Ctrl. Apple keyboards
+usually need the Fn key held down for F1 to F12, unless you turn on "Use F1, F2,
+etc. keys as standard function keys" in System Settings. If macOS itself uses a
+key, such as F11, click its name on the bottom lines of the screen instead.
+There is no Insert key, so use Cmd+I. On a laptop, Home is Fn+Left and Delete is
+Fn+Delete.
+
 Enter does not split a line. See [section 10](#10-split-join-and-reflow).
 
 **Change the look of the screen** with the buttons on the title bar, or with a

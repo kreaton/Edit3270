@@ -1,0 +1,64 @@
+# Tests the editor on a Mac and builds the Mac app. The result is kept with the run; nothing is released.
+name: Mac
+
+on:
+  push:
+    branches: [mac-version]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64 # Apple processors
+            os: macos-latest
+          - arch: x64 # Intel processors
+            os: macos-15-intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test Edit3270.Tests
+
+      # Keep this version in step with the Velopack package in Edit3270.csproj.
+      - name: Install vpk
+        run: dotnet tool install -g vpk --version 1.3.39-g8d2844f
+
+      - name: Build and pack
+        run: bash Edit3270/BuildMac.sh ${{ matrix.arch }}
+
+      - name: Check that the packed app is signed and stays open
+        run: |
+          ditto -x -k Edit3270/Releases/osx-${{ matrix.arch }}/*Portable.zip "$RUNNER_TEMP/app"
+          app="$RUNNER_TEMP/app/Edit 3270.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          open "$app"
+          sleep 10
+          pgrep -x Edit3270
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Edit3270-mac-${{ matrix.arch }}
+          path: |
+            Edit3270/Releases/osx-${{ matrix.arch }}/*.zip
+            Edit3270/Releases/osx-${{ matrix.arch }}/*.pkg
+
+      # TEMPORARY: tries the window
+      - run: bash .github/mac-ui.sh
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.arch }}", path: shots }

@@ -190,6 +190,7 @@ public sealed class TerminalView : Control
                 case Avalonia.Input.Key.O: _ = OpenDialog(); return true;
                 case Avalonia.Input.Key.Delete: S.EraseEof(); return true;
                 case Avalonia.Input.Key.Home: S.Home(); return true;
+                case Avalonia.Input.Key.I when OperatingSystem.IsMacOS(): S.InsertMode = !S.InsertMode; return true;      // no Insert key there
             }
             return false;
         }
