@@ -2,14 +2,14 @@
 
 [![Release](https://img.shields.io/github/v/release/kreaton/Edit3270)](https://github.com/kreaton/Edit3270/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
+![Windows, Mac and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Mac%20%7C%20Linux-lightgrey)
 ![.NET 10](https://img.shields.io/badge/.NET-10-lightgrey)
 ![Avalonia](https://img.shields.io/badge/UI-Avalonia-lightgrey)
 [![GitHub stars](https://img.shields.io/github/stars/kreaton/Edit3270?style=flat&logo=github&color=yellow)](https://github.com/kreaton/Edit3270/stargazers)
 
 ⭐ If Edit 3270 earns a place on your machine, [star it on GitHub](https://github.com/kreaton/Edit3270) — it's free, made by one developer, and stars are how other people find it. I'd also be grateful if you <a href="https://www.buymeacoffee.com/phejndorf"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black" alt="buy me a coffee ☕" align="top"></a> to show your appreciation.
 
-⬇️ **[Download for Windows](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** · **[Download for Linux](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270.AppImage)** · [How to install](#install) · [HOWTO guide](HOWTO.md)
+⬇️ **[Download for Windows](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** · **Download for Mac: [Apple processor](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-osx-arm64-Setup.pkg), [Intel](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-osx-x64-Setup.pkg)** · **[Download for Linux](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270.AppImage)** · [How to install](#install) · [HOWTO guide](HOWTO.md)
 
 **The mainframe editors, for the files on your PC.**
 
@@ -19,24 +19,54 @@ A text editor that looks and works like ISPF/PDF Edit on an IBM 3270 terminal, a
 
 ## Install
 
+The installers for Windows and Mac **aren't code-signed**: that takes a paid certificate for each system. So both systems warn you, or stop the app the first time. That doesn't mean anything was found in it. Only go past such a warning for a file you downloaded from this page. You can also read the source here and build it yourself.
+
 ### Windows
 
 **[Download the installer](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** and run it. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
 
-The installer isn't code-signed and not many people have downloaded it yet, so expect warnings along the way.
+Expect these warnings, because the installer isn't signed and not many people have downloaded it yet:
+
+1. **The browser** may hold the download back. In Edge, point at the file in the Downloads panel, click **⋯** and choose **Keep**, then **Show more** and **Keep anyway**.
+2. **"Windows protected your PC"** may appear when you start the installer. Click **More info**, then **Run anyway**.
 
 The [illustrated install guide](https://kreaton.github.io/WindowsApps/#install) shows each step, and also covers [other blockers](https://kreaton.github.io/WindowsApps/#blocked) such as Smart App Control, antivirus and work PCs.
 
-### Linux
+### Mac
 
-**[Download the AppImage](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270.AppImage)**, a single file for 64-bit Intel and AMD PCs that includes .NET. Make it executable and start it:
+Download the installer for your Mac. **Apple menu > About This Mac** shows which processor it has:
+
+- **[Apple processor](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-osx-arm64-Setup.pkg)** (M1 or newer)
+- **[Intel processor](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-osx-x64-Setup.pkg)**
+
+.NET is included. macOS stops the installer the first time, because it isn't signed with an Apple certificate:
+
+1. Open the downloaded file. macOS says it can't verify it. Click **Done**, not Move to Trash.
+2. Open **System Settings > Privacy & Security**, scroll down to the message about the file and click **Open Anyway**.
+3. Confirm with your password or Touch ID, and follow the installer.
+
+Or remove the mark that macOS puts on downloaded files, in Terminal, and then open the installer (for Intel, write `x64` instead of `arm64`):
 
 ```bash
-chmod +x Edit3270.AppImage
-./Edit3270.AppImage
+xattr -d com.apple.quarantine ~/Downloads/Edit3270-osx-arm64-Setup.pkg
 ```
 
-Keep it in a folder you can write to, such as `~/Applications`, so it can update itself. Linux support is new: it has been tested on Ubuntu 24.04 and 26.04 with the Xfce window manager, and on 24.04 with the GNOME one, on virtual X11 screens only. If you try it on something else, please [report how it goes](https://github.com/kreaton/Edit3270/issues).
+A Mac managed by a company or school may not allow this. Mac support is new: it has been tested on GitHub's build machines with macOS 15 (Intel) and macOS 26 (Apple processor), not yet on a Mac in daily use. If you try it, please [report how it goes](https://github.com/kreaton/Edit3270/issues). The [HOWTO](HOWTO.md) covers the keys that differ.
+
+### Linux
+
+**[Download the AppImage](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270.AppImage)**, a single file for 64-bit Intel and AMD PCs that includes .NET. There is nothing to install and no signing warning, but Linux doesn't run a downloaded file until you make it executable with `chmod +x`. In a terminal:
+
+```bash
+mkdir -p ~/Applications
+mv ~/Downloads/Edit3270.AppImage ~/Applications/
+chmod +x ~/Applications/Edit3270.AppImage
+~/Applications/Edit3270.AppImage
+```
+
+You only need the last line the next time. Without a terminal: right-click the file, open **Properties** and allow it to run as a program.
+
+It has to stay in a folder you can write to, so it can update itself. Linux support is new: it has been tested on Ubuntu 24.04 and 26.04 with the Xfce window manager, and on 24.04 with the GNOME one, on virtual X11 screens only. If you try it on something else, please [report how it goes](https://github.com/kreaton/Edit3270/issues).
 
 ### Updates
 
@@ -72,7 +102,7 @@ Not included: the HEX display, edit macros (REXX), a real split screen (F2 goes 
 
     Edit3270.exe [options] [file ... | folder]
 
-On Linux, use `./Edit3270.AppImage` instead of `Edit3270.exe`.
+On Linux, use `~/Applications/Edit3270.AppImage` instead of `Edit3270.exe`, and on a Mac `"/Applications/Edit 3270.app/Contents/MacOS/Edit3270"`.
 
 | Option | |
 |---|---|
@@ -131,13 +161,13 @@ dotnet test Edit3270.Tests
 
 ### Releases
 
-Every push to `main` builds, tests and publishes the next version for Windows and Linux as one GitHub release (`.github/workflows/release.yml`, which runs `Edit3270/BuildRelease.ps1` with [Velopack](https://velopack.io)). To push without releasing, add `[skip ci]` to the commit message. To build the packages locally without publishing, run `Edit3270\BuildRelease.ps1 -LocalOnly`. It needs the vpk tool at the same version as the Velopack package:
+Every push to `main` builds, tests and publishes the next version for Windows, Mac and Linux as one GitHub release (`.github/workflows/release.yml`, which runs `Edit3270/BuildMac.sh` on Macs and then `Edit3270/BuildRelease.ps1`, with [Velopack](https://velopack.io)). To push without releasing, add `[skip ci]` to the commit message. To build the Windows and Linux packages locally without publishing, run `Edit3270\BuildRelease.ps1 -LocalOnly`. It needs the vpk tool at the same version as the Velopack package:
 
 ```powershell
 dotnet tool install -g vpk --version 1.3.39-g8d2844f
 ```
 
-There is also a Mac version, which is built but not released yet. GitHub builds it for Apple and Intel processors (`.github/workflows/mac.yml`, which runs `Edit3270/BuildMac.sh`) and keeps the packages with the run.
+The Mac packages can only be built on a Mac: `bash Edit3270/BuildMac.sh arm64` or `x64`.
 
 The repository must stay public, because the update check reads its releases without logging in.
 

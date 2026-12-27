@@ -1,14 +1,15 @@
 # BuildRelease.ps1
-# Builds the next version for Windows and Linux, packs both with Velopack and publishes them as one GitHub release.
+# Builds the next version for Windows and Linux, packs both with Velopack and publishes them as one GitHub release,
+# together with the Mac packages, which BuildMac.sh has built on a Mac.
 # Runs on Windows: vpk can build the Linux AppImage there too.
 # GitHub Actions runs this on every push to main (.github/workflows/release.yml).
-#   .\BuildRelease.ps1             build, pack and upload
-#   .\BuildRelease.ps1 -LocalOnly  build and pack into .\Releases and .\Releases\linux only
+#   .\BuildRelease.ps1 -Version x.y.z   build, pack and upload; needs the Mac packages of that version in .\Releases\osx-*
+#   .\BuildRelease.ps1 -LocalOnly       build and pack into .\Releases and .\Releases\linux only
 #
 # Requires the vpk tool, matching the Velopack package version in the csproj:
 #   dotnet tool install -g vpk --version 1.3.39-g8d2844f
 # and, unless -LocalOnly, a GitHub token: $env:GH_TOKEN in CI, otherwise the GitHub CLI (gh auth login).
-param([switch]$LocalOnly)
+param([switch]$LocalOnly, [string]$Version)
 
 Set-Location -Path $PSScriptRoot
 $ErrorActionPreference = 'Stop'
@@ -20,8 +21,13 @@ $PublishDir = ".\publish"
 $ReleasesDir = ".\Releases"
 $LinuxPublishDir = ".\publish-linux"
 $LinuxReleasesDir = ".\Releases\linux"
+$MacChannels = "osx-arm64", "osx-x64"
 
 if (-not $LocalOnly) {
+    foreach ($channel in $MacChannels) {
+        if (-not (Test-Path ".\Releases\$channel\$AppName-$Version-$channel-full.nupkg")) { throw "No $channel package of version '$Version'. GitHub Actions builds it: push to main instead." }
+    }
+
     # Fetch the latest published release so the version continues from it and vpk can build a delta
     $token = if ($env:GH_TOKEN) { $env:GH_TOKEN } else { gh auth token }
     if (-not $token) { throw "No GitHub token (set GH_TOKEN or run: gh auth login)" }
@@ -45,6 +51,8 @@ else {
     $newVersion = $FirstVersion
 }
 
+if ($Version -and $Version -ne $newVersion) { throw "The next version is $newVersion, not $Version" }
+
 Write-Host "Publishing $AppName version $newVersion (framework-dependent, win-x64)"
 if (Test-Path $PublishDir) { Remove-Item $PublishDir -Recurse -Force }
 dotnet publish -c Release -r win-x64 --self-contained false -p:Version=$newVersion -o $PublishDir
@@ -67,9 +75,13 @@ if (-not $LocalOnly) {
     Write-Host "Uploading $AppName version $newVersion to GitHub"
     # In CI, tag the commit that was built rather than whatever the branch points at by now
     $commitish = if ($env:GITHUB_SHA) { @("--targetCommitish", $env:GITHUB_SHA) } else { @() }
-    # A draft until both are there, so nobody finds a release with only one of them
+    # A draft until all are there, so nobody finds a release with some of them missing
     vpk upload github --repoUrl $RepoUrl --token $token -o $ReleasesDir --tag "v$newVersion" --releaseName "Edit 3270 $newVersion" @commitish
     if ($LASTEXITCODE -ne 0) { throw "vpk upload failed" }
+    foreach ($channel in $MacChannels) {
+        vpk upload github --repoUrl $RepoUrl --token $token --channel $channel -o ".\Releases\$channel" --merge --tag "v$newVersion" --releaseName "Edit 3270 $newVersion" @commitish
+        if ($LASTEXITCODE -ne 0) { throw "vpk upload failed ($channel)" }
+    }
     vpk upload github --repoUrl $RepoUrl --token $token --channel linux -o $LinuxReleasesDir --merge --publish --tag "v$newVersion" --releaseName "Edit 3270 $newVersion" @commitish
     if ($LASTEXITCODE -ne 0) { throw "vpk upload failed (Linux)" }
 }

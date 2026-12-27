@@ -27,7 +27,7 @@ _Last reviewed: 2026-12-26. Versions are the ones resolved in this repository at
 
 | Component | Licence | Source |
 |---|---|---|
-| .NET 10 Desktop Runtime | MIT | [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0); the Windows installer adds it when missing. The Linux AppImage includes the .NET runtime (MIT) |
+| .NET 10 Desktop Runtime | MIT | [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0); the Windows installer adds it when missing. The Linux AppImage and the Mac app include the .NET runtime (MIT) |
 
 ## Development tools, not included
 

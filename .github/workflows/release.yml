@@ -24,8 +24,31 @@ jobs:
       - name: Test
         run: dotnet test Edit3270.Tests
 
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      next: ${{ steps.next.outputs.version }}
+    steps:
+      # The patch number of the latest release plus 1
+      - id: next
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          [[ $tag =~ ^v([0-9]+\.[0-9]+)\.([0-9]+)$ ]]
+          echo "version=${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1))" | tee -a "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # The Mac app can only be packed on a Mac. The release job publishes it together with the others.
+  mac:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mac.yml
+    with:
+      version: ${{ needs.version.outputs.next }}
+
   release:
-    needs: test-linux
+    needs: [test-linux, version, mac]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -42,8 +65,17 @@ jobs:
       - name: Install vpk
         run: dotnet tool install -g vpk --version 1.3.39-g8d2844f
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: Edit3270-mac-arm64
+          path: Edit3270/Releases/osx-arm64
+      - uses: actions/download-artifact@v8
+        with:
+          name: Edit3270-mac-x64
+          path: Edit3270/Releases/osx-x64
+
       - name: Build, pack and publish
         shell: pwsh
-        run: ./Edit3270/BuildRelease.ps1
+        run: ./Edit3270/BuildRelease.ps1 -Version ${{ needs.version.outputs.next }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
