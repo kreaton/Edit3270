@@ -171,7 +171,7 @@ Made by Per Hejndorf, with Claude (Anthropic).
 
 ## For developers
 
-The app is built with Avalonia on .NET 10. Installs and updates use Velopack.
+The app is built with Avalonia on .NET 10. Installs and updates use Velopack. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes the design, the components and every class.
 
 | Folder | What's there |
 |---|---|
@@ -182,6 +182,7 @@ The app is built with Avalonia on .NET 10. Installs and updates use Velopack.
 | `Edit3270/Updater.cs` | Background download and install on exit |
 | `Edit3270.Tests` | xUnit tests that drive the editor through its screen, like a terminal user |
 | `samples/` | The sample files, installed with the app |
+| `docs/ARCHITECTURE.md` | Design, components and classes |
 | `tools/make_icon.py` | Draws `app.ico` and `app.icns` in `Edit3270/Assets/` (Python with Pillow) |
 
 ### Build and run
