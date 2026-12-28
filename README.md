@@ -17,6 +17,8 @@
 
 A text editor that looks and works like ISPF/PDF Edit on an IBM 3270 terminal, and like XEDIT when you ask for it. Line commands go over the line numbers, primary commands go on the command line, and nothing happens until you press Enter. It edits ordinary text files; there is no mainframe or host connection involved.
 
+▶️ **[Watch the video on YouTube](https://youtu.be/zDTk3EEen0I)**
+
 ![Edit 3270 with the COBOL sample](images/screenshot.png)
 
 ## Install
@@ -142,7 +144,7 @@ New to this kind of editor, or rusty? The **[HOWTO guide](HOWTO.md)** has recipe
 - **TABS** to set where the Tab key stops, and `TABS ON X'09'` to line up tab characters while keeping them in the file
 - **SORT, BOUNDS, COLS, CUT and PASTE, CREATE, REPLACE and COPY**, with 200 steps of undo
 - **Colors** for COBOL, JCL, BAL, REXX, C, Java, C#, SQL, Python, JSON, XML and others, or an all green or amber screen
-- **Screen sizes** of the 3278 models 2 to 5, and any size up to 100 x 250
+- **Screen sizes** of the 3278 models 2 to 5, and any size from 24 x 80 to 100 x 250: type `MODEL 50 160` on the command line for 50 lines of 160 characters
 - **Switches on the title bar** for the colors and the screen size. They are remembered, and the window fits itself to the screen size
 - **Keeps your files as they were**: encoding (UTF-8, UTF-16, Latin-1), byte order mark and line endings
 
@@ -159,7 +161,7 @@ On Linux, use `~/Applications/Edit3270.AppImage` instead of `Edit3270.exe`, and 
 | `--xedit` | open files in XEDIT style |
 | `--view` | read only |
 | `--color`, `--green`, `--amber` | color or monochrome terminal |
-| `--model 2` | 24x80; also `3` (32x80), `4` (43x80) and `5` (27x132) |
+| `--model 2` | 24x80; also `3` (32x80), `4` (43x80) and `5` (27x132), or any size, such as `50x160` |
 
 The colors and screen size you choose in the editor are remembered. These options change them for one run only.
 

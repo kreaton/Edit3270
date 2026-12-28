@@ -1,7 +1,8 @@
 # Edit 3270 HOWTO
 
 Recipes for getting things done. F1 inside the editor has the short list of
-every command; this guide shows how to combine them.
+every command; this guide shows how to combine them. To see the editor in action,
+[watch the video](https://youtu.be/zDTk3EEen0I).
 
 **Contents**
 
@@ -68,7 +69,13 @@ command. What you have typed is kept.
 | Color, Green, Amber | `COLOR`, `COLOR GREEN`, `COLOR AMBER` | The kind of terminal |
 | Model 2, 3, 4 | `MODEL 2`, `3`, `4` | 24, 32 or 43 lines of 80 characters |
 | Model 5 | `MODEL 5` | 27 lines of 132 characters |
-| | `MODEL 50 160` | Any other size |
+| | `MODEL 50 160` | Any other size: here 50 lines of 160 characters |
+
+There is no button for the last one. Type `MODEL`, the number of lines and the
+number of characters on the command line, and press Enter. `MODEL 50x160` works
+too. The smallest size is 24 by 80 and the largest 100 by 250. To go back, click a
+model on the title bar, or type `MODEL 3` for the size the editor starts with the
+first time.
 
 Your choices are remembered. The window changes size to fit the new screen, with
 the text as large as before, or as large as your monitor has room for. Drag the
