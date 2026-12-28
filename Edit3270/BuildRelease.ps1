@@ -71,6 +71,13 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (Linux)" }
 vpk '[linux]' pack -u $AppName --packTitle "Edit 3270" --packAuthors "Per Hejndorf" -v $newVersion -p $LinuxPublishDir -e $AppName -o $LinuxReleasesDir --icon .\Assets\app-256.png --runtime linux-x64 --categories "Development;TextEditor"
 if ($LASTEXITCODE -ne 0) { throw "vpk pack failed (Linux)" }
 
+# On Windows, vpk leaves out the padding after the AppImage's file system. Linux sees only whole 512-byte blocks of
+# it when the kernel mounts it (firejail --appimage, and so the AppImage catalog's test), and refuses it as cut off.
+# The padding is not in the update package: Velopack has already packed that.
+$appImage = Get-Item "$LinuxReleasesDir\$AppName.AppImage"
+$stream = [System.IO.File]::Open($appImage.FullName, 'Append')
+try { $stream.Write([byte[]]::new(4096), 0, 4096) } finally { $stream.Dispose() }
+
 if (-not $LocalOnly) {
     Write-Host "Uploading $AppName version $newVersion to GitHub"
     # In CI, tag the commit that was built rather than whatever the branch points at by now
