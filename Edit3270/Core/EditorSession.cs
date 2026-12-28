@@ -295,11 +295,19 @@ public sealed partial class EditorSession : IPanel
         s.Put(3, s.Cols - 17, "Scroll ===>", Hue.Green);
         s.AddField(FieldKind.Scroll, 3, s.Cols - 5, 4, _scroll, Hue.Turquoise);
         _keepCommand = null;
-        if (_host.ShowKeys)
-        {
-            s.Put(s.Rows - 2, 1, " F1=Help     F2=Files    F3=End      F4=Return   F5=Rfind    F6=Rchange", Hue.Blue);
-            s.Put(s.Rows - 1, 1, " F7=Up       F8=Down     F9=Swap    F10=Left    F11=Right   F12=Retrieve", Hue.Blue);
-        }
+        RenderKeys(s);
+    }
+
+    KeyMap Keys => _xedit ? _host.XeditKeys : _host.IspfKeys;
+
+    /// <summary>The bottom rows with what F1 to F12 do now. Uses only protected cells, so it may run at any time.</summary>
+    public void RenderKeys(Screen s)
+    {
+        if (!_host.ShowKeys) return;
+        int add = _host.PfShift == PfShift.Off ? 0 : 12;
+        if (_xedit) { RenderXeditKeys(s, add); return; }
+        for (int n = 1; n <= 12; n++)
+            s.Put(s.Rows - (n <= 6 ? 2 : 1), 1 + (n - 1) % 6 * 13, $"{"F" + (n + add),3}={Keys.Label(n + add)}".PadRight(13), Hue.Blue);
     }
 
     void PlaceCursor(Screen s)
@@ -324,9 +332,6 @@ public sealed partial class EditorSession : IPanel
     int _recall;
     string? _keepCommand;
 
-    static readonly string[] IspfKeys = ["", "HELP", "SPLIT", "END", "RETURN", "RFIND", "RCHANGE", "UP", "DOWN", "SWAP", "LEFT", "RIGHT", "RETRIEVE"];
-    static readonly string[] XeditKeys = ["", "HELP", "LINEADD", "QUIT", "TABKEY", "RFIND", "RCHANGE", "BACKWARD", "FORWARD", "=", "RGTLEFT", "SPLTJOIN", "CURSOR"];
-
     public void Process(Screen s, Aid aid) => Process(s, aid, null);
 
     public void Process(Screen s, Aid aid, string? forced)
@@ -335,7 +340,7 @@ public sealed partial class EditorSession : IPanel
         _before = before;
         Say("");
         ReadCursor(s);
-        string key = forced ?? (_xedit ? XeditKeys : IspfKeys)[(int)aid];
+        string key = forced ?? (aid == Aid.Enter ? "" : Keys[(int)aid]);
         var cf = s.Fields.FirstOrDefault(f => f.Kind == FieldKind.Command);
         string typed = cf is null ? "" : s.Read(cf).Trim();
         string command = aid == Aid.Enter && forced is null ? typed : key;
@@ -345,6 +350,7 @@ public sealed partial class EditorSession : IPanel
         {
             ReadScroll(s);
             Commit(s, aid == Aid.Enter && forced is null);
+            if (aid != Aid.Enter && KeyMap.IsLineCommand(key)) { PutOnCursorLine(key[1..], s); command = ""; }
             if (command is "UP" or "DOWN" or "LEFT" or "RIGHT" or "BACKWARD" or "FORWARD" && typed != "" && (typed.ToUpperInvariant() is "M" or "MAX" or "P" or "PAGE" or "H" or "HALF" or "CSR" || int.TryParse(typed, out _)))
             { command += " " + typed; _keepCommand = null; }
             var verb = command.Split(' ')[0].ToUpperInvariant();
@@ -380,6 +386,17 @@ public sealed partial class EditorSession : IPanel
         _topPending = null;   // half-typed line commands do not come back
         _lines = snap.Lines.Select(l => l.Pending is null ? l : l with { Pending = null }).ToList(); _state = snap.State; _blockState = null; _isUndo = true;
         Say(redo ? "Change redone" : "Change undone");
+    }
+
+    /// <summary>A function key with a line command: the same as typing it over the number of the line with the cursor.</summary>
+    void PutOnCursorLine(string command, Screen s)
+    {
+        NeedEdit();
+        if (RowMap(s).TryGetValue(s.Row, out int v) && v == 0) { _topPending = command; return; }
+        int i = _curLine == 0 ? -1 : IndexOf(_curLine);
+        if (i < 0) throw new CommandError("Put the cursor on a line");
+        if (_lines[i].Kind == LineKind.Insert) Touch();      // as when Enter is pressed: it is a real line now
+        _lines[i] = _lines[i] with { Pending = command, Kind = _lines[i].Kind == LineKind.Insert ? LineKind.Data : _lines[i].Kind };
     }
 
     void ReadCursor(Screen s)

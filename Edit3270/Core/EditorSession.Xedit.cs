@@ -40,7 +40,21 @@ public sealed partial class EditorSession
         int n = _host.Ring.Count;
         string foot = $"X E D I T  {n} File{(n == 1 ? "" : "s")}";
         s.Put(s.Rows - 1, s.Cols - foot.Length - 1, foot, Hue.Blue);
-        if (_host.ShowKeys) s.Put(s.Rows - 1, 1, "1=Help 2=Add 3=Quit 5=Find 6=Chg 7=Bk 8=Fw 11=Splt/Join", Hue.Blue);
+        RenderKeys(s);
+    }
+
+    /// <summary>One row, shared with the number of files. The user's own keys come first when there is no room for all.</summary>
+    void RenderXeditKeys(Screen s, int add)
+    {
+        int room = s.Cols - $"X E D I T  {_host.Ring.Count} Files".Length - 4, used = 0;
+        var shown = new SortedDictionary<int, string>();
+        foreach (int n in Enumerable.Range(1 + add, 12).Where(n => Keys.IsOwn(n) || (n - add) is not (4 or 9 or 10 or 12)).OrderByDescending(Keys.IsOwn))
+        {
+            string t = $"{n}={Keys.Label(n)} ";
+            if (used + t.Length > room + 1) continue;
+            shown[n] = t; used += t.Length;
+        }
+        s.Put(s.Rows - 1, 1, string.Concat(shown.Values).PadRight(room), Hue.Blue);
     }
 
     void ExecuteXedit(string command, Screen s)

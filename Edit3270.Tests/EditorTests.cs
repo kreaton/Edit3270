@@ -536,6 +536,119 @@ public class EditorTests
         }
     }
 
+    // ---- function keys ----
+
+    [Fact]
+    public void LineCommandOnAKeyWorksOnTheCursorLine()
+    {
+        var t = new Term("a\n  hello world\nb").Cmd("KEYS 12 :ts");
+        Assert.Contains("F12=:TS", t.Screen);
+        t.S.Row = 6; t.S.Col = 8 + 7; t.Key(Aid.PF12);
+        Assert.Equal("a\n  hello\n  world\nb", t.Text);
+        Assert.Equal((7, 10), (t.S.Row, t.S.Col));
+        t.Host.Run("UNDO"); Assert.Equal("a\n  hello world\nb", t.Text);
+    }
+
+    [Fact]
+    public void LineCommandKeyKeepsWhatWasTyped()
+    {
+        var t = new Term("one two\nb").Cmd("KEYS F12 :TS").Cmd("KEYS PF24 :D");
+        t.S.Home(); t.S.TypeText("find x"); t.Data(1, 0, "ONE"); t.S.Col = 8 + 4; t.Key(Aid.PF12);
+        Assert.Equal("ONE\ntwo\nb", t.Text); Assert.Contains("find x", t.S.RowText(3));
+        t.S.Row = 6; t.Key(Aid.PF24); Assert.Equal("ONE\nb", t.Text);
+    }
+
+    [Fact]
+    public void LineCommandKeyMarksBlocksAndRefusesOtherPlaces()
+    {
+        var t = new Term("a\nb\nc\nd").Cmd("KEYS 13 :DD").Cmd("KEYS 14 :TS");
+        t.S.Row = 6; t.S.Col = 8; t.Key(Aid.PF13); Assert.Contains("Block command incomplete", t.Screen);
+        t.S.Row = 7; t.Key(Aid.PF13); Assert.Equal("a\nd", t.Text);
+        t.S.Home(); t.Key(Aid.PF14); Assert.Contains("Put the cursor on a line", t.Screen);
+        t.S.Row = 5; t.S.Col = 1; t.Key(Aid.PF14); Assert.Contains("where the line should split", t.Screen);
+        Assert.Equal("a\nd", t.Text);
+        t.Host.ShowHelp(); t.Host.Refresh(); t.S.Row = 8; t.Key(Aid.PF14); Assert.Contains("Not allowed in VIEW", t.Screen);
+    }
+
+    [Fact]
+    public void InsertKeyWorksOnTopOfData()
+    {
+        var t = new Term("a").Cmd("KEYS 13 :I"); t.S.Row = 4; t.S.Col = 8; t.Key(Aid.PF13);
+        t.S.TypeText("new"); t.Enter(); Assert.Equal("new\na", t.Text);
+    }
+
+    [Fact]
+    public void KeysAreAssignedAndReset()
+    {
+        var t = new Term("a\nb\nb").Cmd("KEYS 24"); Assert.Contains("PF24 is RETRIEVE", t.Screen);
+        t.Cmd("KEYS 5 c 'a' 'Xy' ALL").Key(Aid.PF5); Assert.Equal("Xy\nb\nb", t.Text);
+        t.Cmd("F b FIRST").Key(Aid.PF17); Assert.Equal((7, 8), (t.S.Row, t.S.Col));      // PF17 is still RFIND
+        t.Cmd("KEYS 25 END"); Assert.Contains("Use PF1 to PF24", t.Screen);
+        t.Cmd("KEYS 5 " + new string('x', 33)); Assert.Contains("32 characters", t.Screen);
+        t.Cmd("KEYS 6 NOP").Cmd("KEYS RESET 5"); Assert.Equal(("RFIND", "NOP"), (t.Host.IspfKeys[5], t.Host.IspfKeys[6]));
+        t.Cmd("KEYS RESET"); Assert.Equal("RCHANGE", t.Host.IspfKeys[6]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeysPanelChangesTheKeysOfItsStyle(bool xedit)
+    {
+        var t = new Term("a b", null, xedit).Cmd("KEYS"); Assert.Contains("PF KEY ASSIGNMENTS - " + (xedit ? "XEDIT" : "ISPF"), t.Screen);
+        void Put(int n, string c) { var f = t.S.Fields.First(f => f.Tag == n); t.S.Row = f.Row; t.S.Col = f.Col; t.S.EraseEof(); t.S.TypeText(c); }
+        Put(24, ":ts"); Put(1, ""); t.Enter(); Assert.Contains("Saved", t.Screen);
+        Put(2, "UNDO"); t.Key(Aid.PF12); Assert.Same(t.E, t.Host.Active);           // F12 cancels
+        var (mine, other) = xedit ? (t.Host.XeditKeys, t.Host.IspfKeys) : (t.Host.IspfKeys, t.Host.XeditKeys);
+        Assert.Equal((":TS", "HELP"), (mine[24], mine[1])); Assert.NotEqual("UNDO", mine[2]); Assert.False(other.IsOwn(24));
+        t.Data(1, 0, "a"); t.S.Col = 10; t.Key(Aid.PF24); Assert.Equal("a\nb", t.Text);
+    }
+
+    [Fact]
+    public void PfShiftIsForOneKeyOrLocked()
+    {
+        var t = new Term(N(9)); var h = t.Host;
+        Assert.Equal((Aid.PF1, Aid.PF13), (h.PfKey(1, false), h.PfKey(1, true)));
+        t.S.Home(); t.S.TypeText("abc"); h.SetPfShift(PfShift.Once);
+        Assert.Contains("abc", t.S.RowText(3)); Assert.Contains("F24=Retrieve", t.Screen);      // nothing typed is lost
+        int r = t.S.Rows - 1; Assert.Equal(Aid.PF20, h.HotspotAt(r, t.S.RowText(r).IndexOf("F20=") + 1).Key);
+        t.Enter(); Assert.Equal(PfShift.Once, h.PfShift);
+        h.Page(false); Assert.Equal(PfShift.Once, h.PfShift);
+        t.Key(h.PfKey(7, false)); Assert.Equal(PfShift.Off, h.PfShift); Assert.Contains("F12=Retrieve", t.Screen);
+        h.SetPfShift(PfShift.Lock); t.Key(h.PfKey(7, false)); Assert.Equal(PfShift.Lock, h.PfShift);
+        Assert.Equal((Aid.PF24, Aid.PF12), (h.PfKey(12, false), h.PfKey(12, true)));
+    }
+
+    [Fact]
+    public void KeyRowsFitAndAreClickable()
+    {
+        var t = new Term("a").Cmd("KEYS 5 C 'a b' 'c' ALL").Cmd("MODEL 2");
+        int r = t.S.Rows - 2; string row = t.S.RowText(r);
+        for (int n = 1; n <= 6; n++) Assert.Equal((Aid)n, t.Host.HotspotAt(r, row.IndexOf($"F{n}=")).Key);
+        Assert.Equal(Aid.PF5, t.Host.HotspotAt(r, row.IndexOf("F5=") + 6).Key);
+        var x = X("a").Cmd("KEYS 12 :TS"); string last = x.S.RowText(x.S.Rows - 1);
+        Assert.Contains("12=:TS", last); Assert.Contains("X E D I T  1 File", last);
+        x = X("a"); Assert.Contains("1=Help 2=Add 3=Quit 5=Find 6=Chg 7=Bk 8=Fw 11=Splt/Join", x.Screen);
+        x.Host.SetPfShift(PfShift.Lock); Assert.Contains("13=Help", x.Screen); Assert.Contains("X E D I T  1 File", x.Screen);
+    }
+
+    [Fact]
+    public void PageKeysAndXeditTargetsAreNotAffected()
+    {
+        var t = new Term(N(100)).Cmd("KEYS 8 END"); t.Host.Page(false); Assert.Same(t.E, t.Host.Active); Assert.DoesNotContain("000001", t.Screen);
+        var x = X(N(100)).Cmd("KEYS 13 :20").Key(Aid.PF13); Assert.Contains("Line=20", x.Screen);
+    }
+
+    [Fact]
+    public void AssignedKeysAreRemembered()
+    {
+        var path = Path.Combine(Directory.CreateTempSubdirectory("e3270").FullName, "settings.json");
+        KeyMap Open() { var k = KeyMap.Ispf(); Settings.Connect(path, k, s => s.IspfKeys); return k; }
+        var a = Open(); a.Set(12, ":TS"); a.Set(5, "SAVE"); a.Set(5, "");
+        var b = Open(); Assert.Equal((":TS", false), (b[12], b.IsOwn(5))); Assert.Empty(Settings.Load(path).XeditKeys);
+        File.WriteAllText(path, "{\"IspfKeys\":{\"99\":\"END\",\"3\":null,\"4\":\"SAVE\"},\"XeditKeys\":null}");
+        b = Open(); Assert.Equal(("END", "SAVE"), (b[3], b[4]));
+    }
+
     // ---- XEDIT ----
 
     static Term X(string s) => new(s, null, true);
@@ -579,6 +692,8 @@ public class EditorTests
         for (int seed = 0; seed < 150; seed++)
         {
             var rnd = new Random(seed); var t = new Term(N(rnd.Next(0, 60))); string start = t.Text;
+            string[] onKeys = [":TS", ":I", ":DD", ":M", ":A"];
+            for (int k = 0; k < onKeys.Length; k++) { t.Host.IspfKeys.Set(13 + k, onKeys[k]); t.Host.XeditKeys.Set(13 + k, onKeys[k]); }
             for (int k = 0; k < 80; k++)
             {
                 for (int j = rnd.Next(4); j > 0; j--)
@@ -589,7 +704,7 @@ public class EditorTests
                     t.S.InsertMode = rnd.Next(4) == 0;
                     if (rnd.Next(6) == 0) t.S.EraseEof(); else t.S.TypeText(f.Kind == FieldKind.Prefix ? pre[rnd.Next(pre.Length)] : "typed");
                 }
-                if (rnd.Next(4) == 0) t.Key((Aid)new[] { 5, 6, 7, 8, 10, 11, 12 }[rnd.Next(7)]); else t.Cmd(prim[rnd.Next(prim.Length)]);
+                if (rnd.Next(4) == 0) t.Key((Aid)new[] { 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17 }[rnd.Next(12)]); else t.Cmd(prim[rnd.Next(prim.Length)]);
                 if (t.Host.Active == t.Host.Files) t.Key(Aid.PF9);      // XEDIT alone steps round the ring
                 Assert.Same(t.E, t.Host.Active);
             }

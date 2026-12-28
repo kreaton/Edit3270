@@ -3,9 +3,19 @@ namespace Edit3270.Core;
 public enum Hue : byte { Green, Red, Blue, Pink, Turquoise, Yellow, White, Neutral }
 
 /// <summary>The keys that make a 3270 send its screen to the host.</summary>
-public enum Aid { Enter, PF1, PF2, PF3, PF4, PF5, PF6, PF7, PF8, PF9, PF10, PF11, PF12 }
+public enum Aid
+{
+    Enter, PF1, PF2, PF3, PF4, PF5, PF6, PF7, PF8, PF9, PF10, PF11, PF12,
+    PF13, PF14, PF15, PF16, PF17, PF18, PF19, PF20, PF21, PF22, PF23, PF24
+}
 
-public enum FieldKind { Command, Scroll, Prefix, Data, Directory, FileName, Select }
+public static class AidExtensions
+{
+    /// <summary>PF13 to PF24 as PF1 to PF12, for the panels where they do the same.</summary>
+    public static Aid Unshifted(this Aid aid) => aid > Aid.PF12 ? aid - 12 : aid;
+}
+
+public enum FieldKind { Command, Scroll, Prefix, Data, Directory, FileName, Select, Key }
 
 public struct Cell
 {

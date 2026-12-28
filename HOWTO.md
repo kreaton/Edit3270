@@ -22,6 +22,7 @@ every command; this guide shows how to combine them. To see the editor in action
 14. [XEDIT recipes](#14-xedit-recipes)
 15. [When something goes wrong](#15-when-something-goes-wrong)
 16. [Practise on the samples](#16-practise-on-the-samples)
+17. [Change the function keys](#17-change-the-function-keys)
 
 Commands are shown in capitals, but you can type them in any case.
 
@@ -388,7 +389,9 @@ comes before lower case.
 ## 10. Split, join and reflow
 
 **Split a line:** type `ts` over the line number, move the cursor to where the
-line should break, press Enter.
+line should break, press Enter. To do it with one key, type `KEYS 12 :TS` once:
+from then on, point at the place and press F12. See
+[section 17](#17-change-the-function-keys).
 
 **Reflow a paragraph:** `tf` on its first line wraps it at column 72. `tf60`
 wraps at column 60. A blank line or a different indent ends the paragraph.
@@ -413,6 +416,9 @@ The `Scroll ===>` field decides how far F7 and F8 go. `CSR` scrolls the line wit
 the cursor to the edge of the screen; `PAGE`, `HALF` or a number are the others.
 
 F12 brings back your previous commands, one at a time.
+
+These are the built-in keys. You can [change them](#17-change-the-function-keys).
+Page Up and Page Down always scroll.
 
 ## 12. Tabs
 
@@ -623,3 +629,44 @@ Type `RESET` between the exercises.
 | Repeat a line of sales 3 times | `r3` |
 | Change the price of every hammer | `X ALL`, `F HAMMER ALL`, then `C 0001995 0002195 ALL NX` |
 | Split a long line | `ts` over the number, cursor at the split, Enter |
+
+## 17. Change the function keys
+
+There are 24 function keys, PF1 to PF24, and you can give each one a command.
+
+**Press PF13 to PF24** in one of these ways:
+
+| To do this | Press |
+|---|---|
+| Use one of them | Shift+F1 to Shift+F12 |
+| Use one of them without holding Shift | Alt+K, then F1 to F12 |
+| Keep using them | Ctrl+Alt+K. Press it again to stop |
+| The same with the mouse | The arrow button on the title bar: once for the next key, twice to lock, and again to stop |
+
+The bottom of the screen shows the keys that F1 to F12 are now. While they are
+locked to PF13 to PF24, Shift gives you PF1 to PF12.
+
+**Change the keys:** type `KEYS` on the command line. Type over the commands,
+then press F3 to save and go back. F12 goes back without saving. You can also change
+one key from the command line:
+
+| To do this | Type |
+|---|---|
+| Split the line at the cursor with F12 | `KEYS 12 :TS` |
+| Insert a line below the cursor with F13 | `KEYS 13 :I` |
+| Save with F14 | `KEYS 14 SAVE` |
+| Turn F4 off | `KEYS 4 NOP` |
+| See what F12 does | `KEYS 12` |
+| Get the built-in F12 back | `KEYS RESET 12` |
+| Get all the built-in keys back | `KEYS RESET` |
+
+**The colon makes it a line command.** It works on the line with the cursor, as if
+you had typed it over the line number. Any of them will do: `:D` deletes, `:R`
+repeats, and `:CC` marks one end of a block.
+
+- PF13 to PF24 start out the same as PF1 to PF12. If you put `:TS` on F12, Shift+F12
+  still brings back commands.
+- ISPF and XEDIT style have their own keys. `KEYS` changes those of the style you
+  are in.
+- The keys of the file list and the `KEYS` panel can't be changed.
+- Your keys are remembered.

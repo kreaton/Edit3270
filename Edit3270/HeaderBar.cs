@@ -30,11 +30,13 @@ public sealed class HeaderBar : Grid
     // Drawn here, because the icon fonts of Windows don't exist on Linux
     const string InfoIcon = "M 6.5,0.5 A 6,6 0 1 1 6.49,0.5 Z M 6.5,6 V 10 M 6.5,3 V 4",
         MinimizeIcon = "M 0,5.5 H 10", MaximizeIcon = "M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z",
-        RestoreIcon = "M 0.5,2.5 H 7.5 V 9.5 H 0.5 Z M 2.5,2.5 V 0.5 H 9.5 V 7.5 H 7.5", CloseIcon = "M 0.5,0.5 L 9.5,9.5 M 9.5,0.5 L 0.5,9.5";
+        RestoreIcon = "M 0.5,2.5 H 7.5 V 9.5 H 0.5 Z M 2.5,2.5 V 0.5 H 9.5 V 7.5 H 7.5", ShiftIcon = "M 6,0.5 L 11.5,6 H 8.5 V 10 H 3.5 V 6 H 0.5 Z", LockIcon = ShiftIcon + " M 3.5,12.5 H 8.5",
+        CloseIcon = "M 0.5,0.5 L 9.5,9.5 M 9.5,0.5 L 0.5,9.5";
 
     static readonly IBrush Hover = B("#26FFFFFF"), Pressed = B("#40FFFFFF");
     readonly Host _host;
     readonly List<(RadioButton Button, Func<bool> IsOn)> _choices = [];
+    readonly ToggleButton _shift;
     readonly TextBlock _title = new() { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new(14, 0) };
 
     /// <summary>Raised after a click has changed the look or the size of the screen.</summary>
@@ -47,7 +49,7 @@ public sealed class HeaderBar : Grid
     {
         _host = host;
         Height = BarHeight;
-        ColumnDefinitions = new("Auto,Auto,Auto,*,Auto,Auto");
+        ColumnDefinitions = new("Auto,Auto,Auto,Auto,*,Auto,Auto");
         Background = new ImmutableLinearGradientBrush(
             [new ImmutableGradientStop(0, Color.Parse("#14532D")), new ImmutableGradientStop(0.35, Color.Parse("#166048")), new ImmutableGradientStop(1, Color.Parse("#0E7490"))],
             startPoint: RelativePoint.TopLeft, endPoint: new RelativePoint(1, 0, RelativeUnit.Relative));
@@ -64,15 +66,16 @@ public sealed class HeaderBar : Grid
             Choice("look", "Amber", "Amber terminal", () => host.Look == Look.Amber, () => host.Look = Look.Amber)));
         Put(2, Group("Model",
             Model(2, 24, 80), Model(3, 32, 80), Model(4, 43, 80), Model(5, 27, 132)));
-        Put(3, _title);
-        Put(4, Tool(InfoIcon, "About Edit 3270", () => About?.Invoke()));
+        Put(3, _shift = Shift());
+        Put(4, _title);
+        Put(5, Tool(InfoIcon, "About Edit 3270", () => About?.Invoke()));
 
         if (OperatingSystem.IsMacOS())
             window.PropertyChanged += (_, e) => { if (e.Property == Window.WindowStateProperty) icon.Margin = new(LeftEdge(window), 0, 8, 0); };
         else
         {
             Button maximize = Caption(MaximizeIcon, "Maximize", () => window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
-            Put(5, new StackPanel
+            Put(6, new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Children = { Caption(MinimizeIcon, "Minimize", () => window.WindowState = WindowState.Minimized), maximize, Caption(CloseIcon, "Close", window.Close, close: true) }
@@ -97,9 +100,45 @@ public sealed class HeaderBar : Grid
     public void Refresh()
     {
         foreach (var (button, isOn) in _choices) button.IsChecked = isOn();
+        ShowShift();
         var e = _host.Active as EditorSession;
         _title.Text = e is { FilePath: { } path } ? (e.Dirty ? "*" : "") + Path.GetFileName(path) : "";
         ToolTip.SetTip(_title, e?.FilePath);
+    }
+
+    /// <summary>Works like the shift key of a phone: for one key, then locked, then off.</summary>
+    ToggleButton Shift()
+    {
+        var b = new ToggleButton { Padding = new(9, 5), Theme = Flat(typeof(ToggleButton), 6, Hover, Pressed) };
+        Prepare(b, "");
+        b.Click += (_, _) =>
+        {
+            _host.SetPfShift(_host.PfShift switch { PfShift.Off => PfShift.Once, PfShift.Once => PfShift.Lock, _ => PfShift.Off });
+            Refresh(); Switched?.Invoke();
+        };
+        return b;
+    }
+
+    PfShift? _shiftShown;
+    void ShowShift()
+    {
+        var now = _host.PfShift;
+        _shift.IsChecked = now != PfShift.Off;      // a click has already changed it
+        if (now == _shiftShown) return;
+        _shiftShown = now;
+        var arrow = Icon(now == PfShift.Lock ? LockIcon : ShiftIcon, 13);
+        if (now == PfShift.Lock) arrow.Fill = Brushes.White;
+        _shift.Content = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 5,
+            Children = { arrow, new TextBlock { Text = now == PfShift.Off ? "PF1-12" : "PF13-24", Width = 52 } }
+        };
+        Label(_shift, now switch
+        {
+            PfShift.Off => "F1 to F12 are PF1 to PF12. Click for PF13 to PF24 (Alt+K), twice to lock (Ctrl+Alt+K)",
+            PfShift.Once => "The next function key is PF13 to PF24. Click to lock (Ctrl+Alt+K)",
+            _ => "Locked: F1 to F12 are PF13 to PF24. Click to unlock (Ctrl+Alt+K)"
+        });
     }
 
     static StackPanel Group(string label, params Control[] choices)

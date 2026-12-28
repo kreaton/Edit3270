@@ -18,6 +18,18 @@ public sealed class Settings
     /// <summary>What the MODEL command takes: lines x characters.</summary>
     public string Model { get; set; } = "32x80";
 
+    /// <summary>The function keys the user assigned, by number. The others have their built-in commands.</summary>
+    public SortedDictionary<int, string> IspfKeys { get; set; } = [];
+    public SortedDictionary<int, string> XeditKeys { get; set; } = [];
+
+    /// <summary>Loads the keys, and from then on saves each one that changes.</summary>
+    public static void Connect(string path, KeyMap keys, Func<Settings, SortedDictionary<int, string>> saved)
+    {
+        foreach (var (n, command) in saved(Load(path)))
+            try { keys.Set(n, command ?? ""); } catch (CommandError) { }        // edited by hand: keep the built-in command
+        keys.Changed += (n, command) => Update(path, s => { if (command is null) saved(s).Remove(n); else saved(s)[n] = command; });
+    }
+
     /// <summary>The saved settings, or the defaults if there are none or they can't be read.</summary>
     public static Settings Load(string path)
     {
@@ -25,6 +37,7 @@ public sealed class Settings
         {
             var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json) ?? new();
             if (!Enum.IsDefined(s.Look)) s.Look = Look.Color;
+            s.IspfKeys ??= []; s.XeditKeys ??= [];
             return s;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }

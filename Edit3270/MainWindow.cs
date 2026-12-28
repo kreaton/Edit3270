@@ -22,13 +22,15 @@ public sealed class MainWindow : Window
     {
         Title = "Edit 3270";
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Edit3270/Assets/app.ico")));
-        MinWidth = 640; MinHeight = 400;
+        MinWidth = 740; MinHeight = 400;
         // HeaderBar is the title bar. A Mac window keeps its own buttons, drawn on top of it.
         WindowDecorations = OperatingSystem.IsMacOS() ? WindowDecorations.Full : WindowDecorations.BorderOnly;
         ExtendClientAreaToDecorationsHint = true; ExtendClientAreaTitleBarHeightHint = HeaderBar.BarHeight;
         Background = Brushes.Black;
         var settings = Settings.Load(Settings.DefaultPath);
         _host.Look = Program.Look ?? settings.Look; _host.XeditDefault = Program.Xedit;
+        Settings.Connect(Settings.DefaultPath, _host.IspfKeys, s => s.IspfKeys);
+        Settings.Connect(Settings.DefaultPath, _host.XeditKeys, s => s.XeditKeys);
         string? problem = null;
         try { _host.SetModel(settings.Model); } catch (CommandError) { }        // edited by hand: keep the default
         if (Program.Model is { } m) try { _host.SetModel(m); } catch (CommandError e) { problem = e.Message; }

@@ -20,9 +20,19 @@ KEYBOARD
   Ctrl+Delete       Erase to end of field
   Esc               Clear a locked keyboard
   F1-F12            As shown on screen, or click them. Page Up/Down = F7/F8
+  Shift+F1-F12      PF13 to PF24
+  Alt+K             The next function key is PF13 to PF24
+  Ctrl+Alt+K        The same until you press it again (or use the title bar)
   Ctrl+S  Ctrl+Z  Ctrl+Y       Save, undo, redo
   Ctrl+C  Ctrl+V               Copy a mouse-dragged block, paste at cursor
   Ctrl+O                       Open a file with the system dialog
+
+FUNCTION KEYS - ISPF and XEDIT style each have their own
+  KEYS              Show the panel to change PF1 to PF24
+  KEYS 12 :TS       PF12 splits the line at the cursor. With a colon in front
+                    any line command works on the line with the cursor
+  KEYS 13 SAVE      PF13 runs a command. NOP turns a key off
+  KEYS RESET 12     Built-in command back on PF12. KEYS RESET for all keys
 
 LINE COMMANDS - type over the line number, then press Enter
   I  I5             Insert lines. A used line gives you another one

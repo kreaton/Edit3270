@@ -9,6 +9,9 @@ public interface IPanel
 
 public enum Look { Color, Green, Amber }
 
+/// <summary>Whether F1 to F12 are PF13 to PF24: no, for the next one only, or until it is turned off.</summary>
+public enum PfShift { Off, Once, Lock }
+
 /// <summary>Owns the screen and the ring of open files. Knows nothing about the window.</summary>
 public sealed class Host
 {
@@ -20,6 +23,9 @@ public sealed class Host
     public Look Look { get; set; } = Look.Color;
     public bool XeditDefault { get; set; }
     public bool ShowKeys { get; set; } = true;
+    public KeyMap IspfKeys { get; } = KeyMap.Ispf();
+    public KeyMap XeditKeys { get; } = KeyMap.Xedit();
+    public PfShift PfShift { get; private set; }
     public Action<string>? ClipboardOut;
     public Action? Exit;
     bool _exitWhenEmpty;
@@ -67,6 +73,28 @@ public sealed class Host
 
     public void ShowFiles() => Active = Files;
 
+    /// <summary>Shows the panel for changing the function keys of one style.</summary>
+    public void EditKeys(bool xedit) => Active = new KeysPanel(this, xedit ? XeditKeys : IspfKeys, xedit ? "XEDIT" : "ISPF", Active);
+
+    public void Leave(IPanel back) => Active = back;
+
+    /// <summary>Shows the keys that F1 to F12 are now, and leaves anything typed but not yet sent alone.</summary>
+    public void SetPfShift(PfShift shift)
+    {
+        PfShift = shift;
+        if (Active is EditorSession e) e.RenderKeys(Screen);
+    }
+
+    /// <summary>The PF key for F1 to F12. The Shift key gives the other twelve, also while the shift is locked.</summary>
+    public Aid PfKey(int n, bool shiftKey) => (Aid)(shiftKey != (PfShift != PfShift.Off) ? n + 12 : n);
+
+    /// <summary>Page Up and Page Down, whatever PF7 and PF8 are assigned to.</summary>
+    public void Page(bool up)
+    {
+        if (Active is EditorSession e) Run(e.Xedit ? up ? "BACKWARD" : "FORWARD" : up ? "UP" : "DOWN");
+        else { Active.Process(Screen, up ? Aid.PF7 : Aid.PF8); Refresh(); }
+    }
+
     /// <summary>Copies the sample files to Documents, where they can be edited, and lists them. Never overwrites one.</summary>
     public void ShowSamples()
     {
@@ -111,8 +139,8 @@ public sealed class Host
     {
         if (Screen.At(row, col).Field != 0) return default;
         if (row >= Screen.Rows - 2)
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Screen.RowText(row), @"\bF?(\d{1,2})=\w+"))
-                if (col >= m.Index && col < m.Index + m.Length && int.Parse(m.Groups[1].Value) is >= 1 and <= 12 and var n) return (null, (Aid)n);
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Screen.RowText(row), @"\bF?(\d{1,2})=\S*(?: \S+)*?(?=\s+F?\d{1,2}=|\s{2,}|$)"))
+                if (col >= m.Index && col < m.Index + m.Length && int.Parse(m.Groups[1].Value) is >= 1 and <= KeyMap.Count and var n) return (null, (Aid)n);
         if (row == 0 && Active is EditorSession { Xedit: false })
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Screen.RowText(0), @"\w+"))
                 if (col >= m.Index && col < m.Index + m.Length) return (m.Value.ToUpperInvariant(), null);
@@ -122,6 +150,7 @@ public sealed class Host
     public void Send(Aid aid)
     {
         if (aid == Aid.Enter && HotspotAt(Screen.Row, Screen.Col) is { Command: { } word }) { Screen.Home(); Run(word); return; }
+        if (aid != Aid.Enter && PfShift == PfShift.Once) PfShift = PfShift.Off;
         Active.Process(Screen, aid); Refresh();
     }
 

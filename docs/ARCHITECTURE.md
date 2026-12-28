@@ -72,15 +72,17 @@ Closing the window with unsaved changes shows a warning first. Closing it again 
 `TerminalView` turns keys into two kinds of action:
 
 - **Local**: typing, the arrow keys, Tab, Delete and so on. They only change `Screen`, which marks the field as modified and each typed character as touched.
-- **To the host**: Enter and F1 to F12, sent as an `Aid` to `Host.Send`. The active panel processes the screen, then `Host.Refresh` clears it and has the panel draw it again.
+- **To the host**: Enter and PF1 to PF24, sent as an `Aid` to `Host.Send`. The active panel processes the screen, then `Host.Refresh` clears it and has the panel draw it again.
+
+F1 to F12 become PF13 to PF24 with the Shift key or with `Host.PfShift`, which `Host.PfKey` combines. `PfShift.Once` ends at the next function key.
 
 Shortcuts such as Ctrl+S, and clicks on the menu words, go through `Host.Run`. It runs a command as if it was typed, and keeps what is on the screen.
 
 `EditorSession.Process` handles one Enter or function key, in this order:
 
 1. Take a snapshot for undo, and note where the cursor is.
-2. Find the command: what was typed after Enter, or else what the function key stands for.
-3. `Commit` moves everything that was typed from the screen into the lines.
+2. Find the command: what was typed after Enter, or else what the function key stands for in the `KeyMap` of the style.
+3. `Commit` moves everything that was typed from the screen into the lines. A function key with a line command, such as `:TS`, then puts it on the line with the cursor.
 4. `LineCommands` runs the line commands. A wrong one stays on the screen and stops the primary command. One that waits for its partner stays too, but only holds back commands such as `CUT`, `PASTE` and `END`.
 5. `Execute` runs the primary command, in ISPF or XEDIT style.
 6. If the file was changed, the snapshot becomes an undo step.
@@ -131,7 +133,7 @@ When the screen size changes, `MainWindow` resizes the window and keeps the text
 
 ### Settings file
 
-`settings.json` holds the colors and the screen size:
+`settings.json` holds the colors, the screen size and the function keys the user assigned:
 
 | System | Folder |
 |---|---|
@@ -168,12 +170,14 @@ Velopack's installer closes every running copy of the app without asking. Nothin
 | Class | Responsibility |
 |---|---|
 | `Host` | Owns the screen and the ring of open files, and sends each key to the active panel. Also the screen sizes, the samples and the `CUT` clipboard |
-| `IPanel` | What fills the screen: draws it and processes it. `FileListPanel` and `EditorSession` are the two |
+| `IPanel` | What fills the screen: draws it and processes it. `FileListPanel`, `KeysPanel` and `EditorSession` |
 | `FileListPanel` | The entry panel with the list of files |
+| `KeysPanel` | The `KEYS` panel, where the user changes the function keys |
+| `KeyMap` | What PF1 to PF24 do in one style: the built-in commands and the user's own |
 | `Screen` | The 3270 display: the cells, the fields, the cursor and the local keys |
 | `Field` | An area where the user can type, and whether it was modified |
 | `Cell` | One character position: its character, color, and whether the user typed it |
-| `Aid` | The keys that send the screen: Enter and F1 to F12 |
+| `Aid` | The keys that send the screen: Enter and PF1 to PF24 |
 | `FieldKind`, `Hue`, `Look` | What a field is for, the eight 3270 colors, and a color, green or amber screen |
 
 ### Core: the editor
@@ -217,6 +221,7 @@ New commands also belong in `HelpText` and the [HOWTO guide](../HOWTO.md).
 | A command for both styles | `Common` in `EditorSession.Commands.cs`. For an abbreviation in XEDIT, also `XeditNames` |
 | An ISPF command | `Execute` in `EditorSession.Commands.cs` |
 | An XEDIT command | `XeditNames` and `ExecuteXedit` in `EditorSession.Xedit.cs` |
+| A built-in function key | `KeyMap.Ispf` or `KeyMap.Xedit` |
 | A line command | `Singles`, `Blocks` if it has a block form, and `Simple`, all in `EditorSession.Line.cs` |
 | Highlighting for a language | `Highlighter.For` |
 | A color scheme | `Look`, `ParseLook` in `EditorSession.Commands.cs`, `Brush` in `TerminalView`, a button in `HeaderBar` and an option in `Program` |

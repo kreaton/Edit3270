@@ -177,7 +177,11 @@ public sealed class TerminalView : Control
         bool shift = e.KeyModifiers == KeyModifiers.Shift;
         bool cmd = e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta;
         if (e.Key is >= Avalonia.Input.Key.F1 and <= Avalonia.Input.Key.F12 && (e.KeyModifiers == KeyModifiers.None || shift))
-        { Send(Aid.PF1 + (e.Key - Avalonia.Input.Key.F1)); return true; }
+        { Send(_host.PfKey(e.Key - Avalonia.Input.Key.F1 + 1, shift)); return true; }
+        if (e.Key == Avalonia.Input.Key.K && e.KeyModifiers == KeyModifiers.Alt)
+        { _host.SetPfShift(_host.PfShift == PfShift.Off ? PfShift.Once : PfShift.Off); return true; }
+        if (e.Key == Avalonia.Input.Key.K && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Alt))
+        { _host.SetPfShift(_host.PfShift == PfShift.Lock ? PfShift.Off : PfShift.Lock); return true; }
         if (cmd)
         {
             switch (e.Key)
@@ -209,12 +213,13 @@ public sealed class TerminalView : Control
             case Avalonia.Input.Key.Back: S.Backspace(); return true;
             case Avalonia.Input.Key.Insert: S.InsertMode = !S.InsertMode; return true;
             case Avalonia.Input.Key.Escape: S.Inhibit = ""; Notice = ""; _anchor = _head = null; return true;
-            case Avalonia.Input.Key.PageUp: Send(Aid.PF7); return true;
-            case Avalonia.Input.Key.PageDown: Send(Aid.PF8); return true;
+            case Avalonia.Input.Key.PageUp: Page(true); return true;
+            case Avalonia.Input.Key.PageDown: Page(false); return true;
         }
         return false;
     }
 
+    void Page(bool up) { Notice = ""; _anchor = _head = null; _host.Page(up); Changed(); }
     void Run(string c) { Notice = ""; _host.Run(c); }
 
     void Copy()
@@ -282,7 +287,7 @@ public sealed class TerminalView : Control
         _wheel += e.Delta.Y;
         int n = (int)_wheel; _wheel -= n;
         if (n != 0 && _host.Active is EditorSession) { _anchor = _head = null; Run((n > 0 ? "UP " : "DOWN ") + Math.Abs(n) * 3); Changed(); }
-        else if (n != 0) Send(n > 0 ? Aid.PF7 : Aid.PF8);
+        else if (n != 0) Page(n > 0);
         e.Handled = true;
     }
 }

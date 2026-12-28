@@ -138,6 +138,7 @@ New to this kind of editor, or rusty? The **[HOWTO guide](HOWTO.md)** has recipe
 
 - **ISPF and XEDIT styles**, and you can switch an open file between them at any time
 - **Line commands**, single and in blocks: insert, delete, repeat, copy, move, overlay, exclude, shift, upper and lower case, split and reflow text, labels
+- **Function keys you can change**: PF1 to PF24, in ISPF and XEDIT style. `KEYS 12 :TS` makes F12 split the line at the cursor
 - **Find and change** with words, columns, labels, picture strings, hexadecimal and regular expressions
 - **Exclude lines** to see and work on only the ones that matter
 - **MASK** to start every new line with the same text

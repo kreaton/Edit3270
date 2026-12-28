@@ -64,7 +64,7 @@ public sealed class FileListPanel(Host host, string directory) : IPanel
 
     void Handle(Screen s, Aid aid)
     {
-        switch (aid)
+        switch (aid.Unshifted())
         {
             case Aid.PF1: host.ShowHelp(); return;
             case Aid.PF3 or Aid.PF4: host.Exit?.Invoke(); return;
@@ -118,6 +118,7 @@ public sealed class FileListPanel(Host host, string directory) : IPanel
             case "HELP": host.ShowHelp(); break;
             case "END" or "EXIT" or "X" or "QUIT" or "=X" or "RETURN": host.Exit?.Invoke(); break;
             case "SWAP": host.Swap(); break;
+            case "KEYS": host.EditKeys(host.XeditDefault); break;
             case "SAMPLES": host.ShowSamples(); break;
             case "MODEL": host.SetModel(arg); break;
             case "COLOR" or "COLOUR": host.Look = EditorSession.ParseLook(arg); break;

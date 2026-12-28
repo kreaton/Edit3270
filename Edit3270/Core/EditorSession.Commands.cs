@@ -57,7 +57,8 @@ public sealed partial class EditorSession
     {
         switch (verb)
         {
-            case "HELP" or "KEYS": _host.ShowHelp(); return true;
+            case "HELP": _host.ShowHelp(); return true;
+            case "KEYS": AssignKey(arg); return true;
             case "NOP": return true;
             case "SAVE": Save(arg); return true;
             case "UNDO": NeedEdit(); if (_state != _before.State) { _undo.Add(_before); _redo.Clear(); } Undo(false); return true;
@@ -103,6 +104,18 @@ public sealed partial class EditorSession
                 _keepCommand = _history[Math.Clamp(_recall, 0, _history.Count - 1)]; _wantCommand = true; _wantLine = 0; return true;
             default: return false;
         }
+    }
+
+    /// <summary>KEYS, KEYS 12, KEYS 12 command, KEYS RESET or KEYS RESET 12.</summary>
+    void AssignKey(string arg)
+    {
+        if (arg == "") { _host.EditKeys(_xedit); return; }
+        var p = arg.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        bool reset = p[0].Equals("RESET", StringComparison.OrdinalIgnoreCase);
+        if (reset && p.Length == 1) { Keys.Reset(); Say("Built-in keys are back"); return; }
+        int n = KeyMap.Number(p[reset ? 1 : 0].Trim());
+        if (reset) Keys.Set(n, ""); else if (p.Length > 1) Keys.Set(n, p[1]);
+        Say($"PF{n} is {Keys[n]}");
     }
 
     string Relative(string name)
