@@ -34,6 +34,19 @@ A text editor that looks and works like ISPF/PDF Edit on an IBM 3270 terminal, a
 > - **On a work computer**, ask your IT department first.
 > - **If you're in doubt, don't install it.** You can read the source code and [build it yourself](#build-it-yourself) instead.
 
+### How the code is checked
+
+The source code on `main` is scanned with [CodeQL](https://codeql.github.com), GitHub's free security scanner, once a week and normally each time it changes. It reads the code without running it, and looks for known kinds of security mistakes, such as unsafe handling of files and input, weak encryption or passwords left in the code. It also scans the GitHub workflows that start the release builds, but not the build scripts they run. You can see [every scan](https://github.com/kreaton/Edit3270/actions/workflows/codeql.yml) and [its settings](.github/workflows/codeql.yml).
+
+What that tells you about the risk of installing:
+
+- **It lowers the risk of common programming mistakes** that a harmful file could take advantage of.
+- **It doesn't prove the program is safe.** CodeQL looks for mistakes, not bad intentions. It isn't an antivirus, and it can miss things.
+- **It checks the source code, not the file you download**, and not the code inside the libraries the program uses. It runs alongside the release build, so a release doesn't wait for the result.
+- **A green check mark means that the scan finished**, not that it found nothing. GitHub shows the findings only to the project's developers.
+
+So count it as one good sign, not a guarantee. You still have to decide whether you trust this project, and the advice above still applies.
+
 ### Windows
 
 **[Download the installer](https://github.com/kreaton/Edit3270/releases/latest/download/Edit3270-win-Setup.exe)** and run it. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
