@@ -13,7 +13,7 @@
 
 ⚠️ **The downloads are not code-signed. Read the [security warning](#install) before you install.**
 
-**The mainframe editors, for the files on your PC.**
+**The mainframe editor, for the files on your PC.**
 
 A text editor that looks and works like ISPF/PDF Edit on an IBM 3270 terminal, and like XEDIT when you ask for it. Line commands go over the line numbers, primary commands go on the command line, and nothing happens until you press Enter. It edits ordinary text files; there is no mainframe or host connection involved.
 
